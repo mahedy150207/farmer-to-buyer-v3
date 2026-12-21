@@ -5,6 +5,8 @@ import { hasConfiguredEmailDelivery, registerUser } from "@/services/auth-servic
 import type { UserRole } from "@/utils/auth";
 
 export async function registerRoute(request: Request, role: Extract<UserRole, "farmer" | "buyer">) {
+  // Public registration must never provision privileged accounts, even if a caller bypasses TypeScript.
+  if (role !== "farmer" && role !== "buyer") return NextResponse.json({ error: "Administrator accounts can only be provisioned by the trusted CLI or an authenticated administrator." }, { status: 403 });
   const input = parseRegistration(await readJson(request));
   if (!input) return NextResponse.json({ error: "Provide a valid name and email, and a password of 12–72 characters (at most 72 UTF-8 bytes)." }, { status: 400 });
   if (!await hasConfiguredEmailDelivery()) return NextResponse.json({ error: "Email verification is temporarily unavailable." }, { status: 503 });
