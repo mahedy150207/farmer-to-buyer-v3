@@ -3,7 +3,6 @@ import { REFRESH_COOKIE } from "@/lib/auth-token";
 import { rotateAuthSession } from "@/services/auth-service";
 import { clearAuthResponse, setAuthCookies } from "@/services/auth-http";
 import { isSameOriginRequest } from "@/lib/csrf";
-export const runtime = "nodejs";
 
 export async function POST(request: NextRequest) {
   if (!isSameOriginRequest(request)) return clearAuthResponse(NextResponse.json({ error: "Cross-origin request rejected." }, { status: 403 }));

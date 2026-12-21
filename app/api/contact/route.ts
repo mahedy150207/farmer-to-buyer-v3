@@ -2,10 +2,12 @@ import { NextResponse } from "next/server";
 import { isSameOriginRequest } from "@/lib/csrf";
 import { connectToDatabase } from "@/lib/mongodb";
 import ContactRequest from "@/models/ContactRequest";
-export const runtime = "nodejs";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
   if (!isSameOriginRequest(request)) return NextResponse.json({ error: "অনুরোধটি গ্রহণ করা যায়নি।" }, { status: 403 });
+  const rate = await checkRateLimit(request, "contact-form", 5, 60 * 60 * 1000);
+  if (!rate.allowed) return rateLimitResponse(rate.retryAfterSeconds, "Too many messages. Try again later.");
   let raw: unknown;
   try { raw = await request.json(); } catch { return NextResponse.json({ error: "সঠিক তথ্য দিয়ে আবার চেষ্টা করুন।" }, { status: 400 }); }
   const body = raw && typeof raw === "object" && !Array.isArray(raw) ? raw as Record<string, unknown> : null;

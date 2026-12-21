@@ -7,7 +7,6 @@ import Order from "@/models/Order";
 import OrderItem from "@/models/OrderItem";
 import Review from "@/models/Review";
 
-export const runtime = "nodejs";
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   if (!isSameOriginRequest(request)) return NextResponse.json({ error: "অনুরোধ গ্রহণ করা যায়নি।" }, { status: 403 });
   let buyer; try { buyer = await requireRole("buyer"); } catch { return NextResponse.json({ error: "অনুমতি নেই।" }, { status: 401 }); }

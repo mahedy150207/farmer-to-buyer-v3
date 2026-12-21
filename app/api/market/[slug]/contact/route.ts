@@ -8,14 +8,16 @@ import FarmerProfile from "@/models/FarmerProfile";
 import Conversation from "@/models/Conversation";
 import Message from "@/models/Message";
 import Notification from "@/models/Notification";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
-export const runtime = "nodejs";
 
 export async function POST(request: Request, { params }: { params: Promise<{ slug: string }> }) {
   if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Cross-origin request rejected." }, { status: 403 });
   let buyer: Awaited<ReturnType<typeof requireRole>>;
   try { buyer = await requireRole("buyer"); }
   catch (error) { if (error instanceof AuthorizationError) return NextResponse.json({ error: "কৃষকের সঙ্গে যোগাযোগ করতে ক্রেতা হিসেবে লগইন করুন।" }, { status: error.status }); throw error; }
+  const rate = await checkRateLimit(request, "product-inquiry", 15, 60 * 60 * 1000, buyer.id);
+  if (!rate.allowed) return rateLimitResponse(rate.retryAfterSeconds, "Too many inquiries. Try again later.");
   const { slug } = await params;
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 180) return NextResponse.json({ error: "পণ্যটি পাওয়া যায়নি।" }, { status: 404 });
   let raw: unknown;

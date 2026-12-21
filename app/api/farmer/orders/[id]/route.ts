@@ -11,7 +11,6 @@ import Notification from "@/models/Notification";
 import User from "@/models/User";
 import { sendOrderStatusEmail } from "@/services/email-service";
 
-export const runtime = "nodejs";
 const allowed: Record<string, string[]> = {
   pending: ["accepted", "rejected", "negotiating"],
   accepted: ["negotiating", "confirmed", "rejected"],

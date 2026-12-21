@@ -20,8 +20,8 @@ import Review from "@/models/Review";
 import User from "@/models/User";
 import WebsiteSetting from "@/models/WebsiteSetting";
 import { recordAdminActivity } from "@/services/admin-audit";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
-export const runtime = "nodejs";
 const PAGE_SIZE = 20;
 const resources = ["users", "farmers", "buyers", "products", "orders", "conversations", "reviews", "contacts", "notifications", "activities", "categories", "email-templates", "website-settings"] as const;
 type Resource = (typeof resources)[number];
@@ -101,6 +101,8 @@ export async function GET(request: NextRequest) {
 export async function PATCH(request: NextRequest) {
   if (!isSameOriginRequest(request)) return bad("অনুরোধ গ্রহণ করা যায়নি।", 403);
   let admin; try { admin = await requireRole("admin"); } catch (error) { return auth(error); }
+  const rate = await checkRateLimit(request, "admin-mutation", 120, 60 * 1000, admin.id);
+  if (!rate.allowed) return rateLimitResponse(rate.retryAfterSeconds, "Too many administrative changes. Try again shortly.");
   const body = await readBody(request); if (!body) return bad("তথ্য সঠিক নয়।");
   const resource = typeof body.resource === "string" ? body.resource as Resource : null; const id = typeof body.id === "string" ? body.id : ""; const action = text(body, "action", 40);
   if (!resource || !resources.includes(resource) || !Types.ObjectId.isValid(id)) return bad("রেকর্ডটি পাওয়া যায়নি।", 404);
@@ -199,6 +201,8 @@ export async function PATCH(request: NextRequest) {
 export async function POST(request: NextRequest) {
   if (!isSameOriginRequest(request)) return bad("অনুরোধ গ্রহণ করা যায়নি।", 403);
   let admin; try { admin = await requireRole("admin"); } catch (error) { return auth(error); }
+  const rate = await checkRateLimit(request, "admin-mutation", 120, 60 * 1000, admin.id);
+  if (!rate.allowed) return rateLimitResponse(rate.retryAfterSeconds, "Too many administrative changes. Try again shortly.");
   const body = await readBody(request); if (!body) return bad("তথ্য সঠিক নয়।");
   const resource = typeof body.resource === "string" ? body.resource as Resource : null; if (!resource) return bad("মডিউলটি পাওয়া যায়নি।");
   await connectToDatabase();
@@ -232,6 +236,8 @@ export async function POST(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
   if (!isSameOriginRequest(request)) return bad("অনুরোধ গ্রহণ করা যায়নি।", 403);
   let admin; try { admin = await requireRole("admin"); } catch (error) { return auth(error); }
+  const rate = await checkRateLimit(request, "admin-mutation", 120, 60 * 1000, admin.id);
+  if (!rate.allowed) return rateLimitResponse(rate.retryAfterSeconds, "Too many administrative changes. Try again shortly.");
   const resource = request.nextUrl.searchParams.get("resource") as Resource | null; const id = request.nextUrl.searchParams.get("id") ?? "";
   if (!resource || !resources.includes(resource) || !Types.ObjectId.isValid(id)) return bad("রেকর্ডটি পাওয়া যায়নি।", 404);
   await connectToDatabase();

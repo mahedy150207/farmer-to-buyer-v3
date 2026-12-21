@@ -10,12 +10,14 @@ import Product from "@/models/Product";
 import Notification from "@/models/Notification";
 import User from "@/models/User";
 import { sendOrderStatusEmail } from "@/services/email-service";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
-export const runtime = "nodejs";
 const labels: Record<string, string> = { negotiating: "দরদাম চলছে", confirmed: "নিশ্চিত", cancelled: "বাতিল", delivered: "পৌঁছেছে" };
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   let buyer; try { buyer = await requireRole("buyer"); } catch { return NextResponse.json({ error: "অনুমতি নেই।" }, { status: 401 }); }
+  const rate = await checkRateLimit(request, "buyer-order-update", 60, 60 * 60 * 1000, buyer.id);
+  if (!rate.allowed) return rateLimitResponse(rate.retryAfterSeconds, "Too many order changes. Try again later.");
   const { id } = await params; if (!Types.ObjectId.isValid(id)) return NextResponse.json({ error: "অর্ডারটি পাওয়া যায়নি।" }, { status: 404 });
   await connectToDatabase();
   const order = await Order.findOne({ _id: id, buyerId: buyer._id }).lean();

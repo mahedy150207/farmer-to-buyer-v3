@@ -3,10 +3,13 @@ import { accessCookieOptions, refreshCookieOptions, SESSION_COOKIE, REFRESH_COOK
 import { parseRegistration, readJson } from "@/lib/auth-validation";
 import { hasConfiguredEmailDelivery, registerUser } from "@/services/auth-service";
 import type { UserRole } from "@/utils/auth";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 export async function registerRoute(request: Request, role: Extract<UserRole, "farmer" | "buyer">) {
   // Public registration must never provision privileged accounts, even if a caller bypasses TypeScript.
   if (role !== "farmer" && role !== "buyer") return NextResponse.json({ error: "Administrator accounts can only be provisioned by the trusted CLI or an authenticated administrator." }, { status: 403 });
+  const rate = await checkRateLimit(request, `register:${role}`, 8, 60 * 60 * 1000);
+  if (!rate.allowed) return rateLimitResponse(rate.retryAfterSeconds, "Too many registration attempts. Try again later.");
   const input = parseRegistration(await readJson(request));
   if (!input) return NextResponse.json({ error: "Provide a valid name and email, and a password of 12–72 characters (at most 72 UTF-8 bytes)." }, { status: 400 });
   if (!await hasConfiguredEmailDelivery()) return NextResponse.json({ error: "Email verification is temporarily unavailable." }, { status: 503 });

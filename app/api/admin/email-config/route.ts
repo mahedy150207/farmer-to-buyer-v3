@@ -3,7 +3,7 @@ import { AuthorizationError, requireRole } from "@/lib/authorization";
 import { isSameOriginRequest } from "@/lib/csrf";
 import { getEmailConfigForAdmin, removeEmailConfig, saveEmailConfig } from "@/services/email-config-service";
 import { recordAdminActivity } from "@/services/admin-audit";
-export const runtime = "nodejs";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 function authorizationResponse(error: unknown) {
   if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: error.status });
@@ -21,6 +21,8 @@ export async function PUT(request: Request) {
   if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Cross-origin request rejected." }, { status: 403 });
   try {
     const admin = await requireRole("admin");
+    const rate = await checkRateLimit(request, "admin-email-settings", 20, 60 * 1000, admin.id);
+    if (!rate.allowed) return rateLimitResponse(rate.retryAfterSeconds, "Too many email configuration changes. Try again shortly.");
     let raw: unknown;
     try { raw = await request.json(); } catch { return NextResponse.json({ error: "Invalid JSON." }, { status: 400 }); }
     const body = raw && typeof raw === "object" && !Array.isArray(raw) ? raw as Record<string, unknown> : null;
@@ -47,6 +49,8 @@ export async function DELETE(request: Request) {
   if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Cross-origin request rejected." }, { status: 403 });
   try {
     const admin = await requireRole("admin");
+    const rate = await checkRateLimit(request, "admin-email-settings", 20, 60 * 1000, admin.id);
+    if (!rate.allowed) return rateLimitResponse(rate.retryAfterSeconds, "Too many email configuration changes. Try again shortly.");
     await removeEmailConfig();
     await recordAdminActivity(admin, "email_config.delete", "EmailConfig", undefined, request);
     return NextResponse.json({ config: await getEmailConfigForAdmin() }, { headers: { "Cache-Control": "no-store" } });

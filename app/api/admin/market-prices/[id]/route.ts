@@ -6,8 +6,8 @@ import { connectToDatabase } from "@/lib/mongodb";
 import MarketPrice from "@/models/MarketPrice";
 import { PRODUCT_CATEGORIES } from "@/services/market-service";
 import { recordAdminActivity } from "@/services/admin-audit";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
-export const runtime = "nodejs";
 type Context = { params: Promise<{ id: string }> };
 function auth(error: unknown) { if (error instanceof AuthorizationError) return NextResponse.json({ error: "অ্যাডমিন প্রবেশাধিকার প্রয়োজন।" }, { status: error.status }); throw error; }
 function parse(value: unknown) {
@@ -20,6 +20,8 @@ function parse(value: unknown) {
 export async function PATCH(request: Request, { params }: Context) {
   if (!isSameOriginRequest(request)) return NextResponse.json({ error: "অনুরোধ গ্রহণ করা যায়নি।" }, { status: 403 });
   let admin; try { admin = await requireRole("admin"); } catch (error) { return auth(error); }
+  const rate = await checkRateLimit(request, "admin-market-prices", 60, 60 * 1000, admin.id);
+  if (!rate.allowed) return rateLimitResponse(rate.retryAfterSeconds, "Too many administrative changes. Try again shortly.");
   const { id } = await params; if (!Types.ObjectId.isValid(id)) return NextResponse.json({ error: "রেকর্ডটি পাওয়া যায়নি।" }, { status: 404 });
   let raw: unknown; try { raw = await request.json(); } catch { return NextResponse.json({ error: "তথ্য সঠিক নয়।" }, { status: 400 }); }
   const record = parse(raw); if (!record) return NextResponse.json({ error: "পণ্যের তথ্য, দামের সীমা, তারিখ ও নির্ভরযোগ্য উৎস যাচাই করুন।" }, { status: 400 });
@@ -32,6 +34,8 @@ export async function PATCH(request: Request, { params }: Context) {
 export async function DELETE(request: Request, { params }: Context) {
   if (!isSameOriginRequest(request)) return NextResponse.json({ error: "অনুরোধ গ্রহণ করা যায়নি।" }, { status: 403 });
   let admin; try { admin = await requireRole("admin"); } catch (error) { return auth(error); }
+  const rate = await checkRateLimit(request, "admin-market-prices", 60, 60 * 1000, admin.id);
+  if (!rate.allowed) return rateLimitResponse(rate.retryAfterSeconds, "Too many administrative changes. Try again shortly.");
   const { id } = await params; if (!Types.ObjectId.isValid(id)) return NextResponse.json({ error: "রেকর্ডটি পাওয়া যায়নি।" }, { status: 404 });
   await connectToDatabase(); const result = await MarketPrice.deleteOne({ _id: id });
   if (!result.deletedCount) return NextResponse.json({ error: "রেকর্ডটি পাওয়া যায়নি।" }, { status: 404 });

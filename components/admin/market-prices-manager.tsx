@@ -10,7 +10,17 @@ const empty: Fields = { productName: "", category: "ধান", district: "", up
 export default function MarketPricesManager() {
   const [records, setRecords] = useState<Price[]>([]); const [fields, setFields] = useState<Fields>(empty); const [editing, setEditing] = useState(""); const [busy, setBusy] = useState(false); const [message, setMessage] = useState("");
   async function load() { const response = await fetch("/api/admin/market-prices", { cache: "no-store" }); const data = await response.json(); if (!response.ok) throw new Error(data.error ?? "দর লোড হয়নি।"); setRecords(data.records); }
-  useEffect(() => { void load().catch((error) => setMessage(error instanceof Error ? error.message : "তথ্য লোড হয়নি।")); }, []);
+  useEffect(() => {
+    let active = true;
+    fetch("/api/admin/market-prices", { cache: "no-store" })
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error ?? "দর লোড হয়নি।");
+        if (active) setRecords(data.records);
+      })
+      .catch((error) => { if (active) setMessage(error instanceof Error ? error.message : "তথ্য লোড হয়নি।"); });
+    return () => { active = false; };
+  }, []);
   function set<K extends keyof Fields>(key: K, value: Fields[K]) { setFields((current) => ({ ...current, [key]: value })); }
   function beginEdit(record: Price) { setEditing(record.id); setFields({ productName: record.productName, category: record.category, district: record.district, upazila: record.upazila, unit: record.unit, minPrice: record.minPrice, maxPrice: record.maxPrice, averagePrice: record.averagePrice, source: record.source, recordedAt: new Date(record.recordedAt).toISOString().slice(0, 16) }); window.scrollTo({ top: 0, behavior: "smooth" }); }
   function reset() { setEditing(""); setFields(empty); }

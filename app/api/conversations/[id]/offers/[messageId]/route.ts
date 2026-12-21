@@ -7,11 +7,13 @@ import Conversation from "@/models/Conversation";
 import Message from "@/models/Message";
 import Notification from "@/models/Notification";
 import Product from "@/models/Product";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
-export const runtime = "nodejs";
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string; messageId: string }> }) {
   if (!isSameOriginRequest(request)) return NextResponse.json({ error: "অনুরোধ গ্রহণ করা যায়নি।" }, { status: 403 });
   const user = await getCurrentUser(); if (!user || !["buyer", "farmer"].includes(user.role)) return NextResponse.json({ error: "অনুমতি নেই।" }, { status: 401 });
+  const rate = await checkRateLimit(request, "offer-response", 30, 60 * 60 * 1000, user.id);
+  if (!rate.allowed) return rateLimitResponse(rate.retryAfterSeconds, "Too many offer responses. Try again later.");
   const { id, messageId } = await params;
   if (!Types.ObjectId.isValid(id) || !Types.ObjectId.isValid(messageId)) return NextResponse.json({ error: "প্রস্তাবটি পাওয়া যায়নি।" }, { status: 404 });
   let decision = ""; try { const body = await request.json(); if (body && typeof body.decision === "string") decision = body.decision; } catch { /* return validation error below */ }

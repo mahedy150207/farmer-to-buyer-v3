@@ -5,7 +5,6 @@ import { connectToDatabase } from "@/lib/mongodb";
 import User from "@/models/User";
 import { recordAdminActivity } from "@/services/admin-audit";
 
-export const runtime = "nodejs";
 function auth(error: unknown) { if (error instanceof AuthorizationError) return NextResponse.json({ error: "অ্যাডমিন প্রবেশাধিকার প্রয়োজন।" }, { status: error.status }); throw error; }
 export async function GET() {
   let admin; try { admin = await requireRole("admin"); } catch (error) { return auth(error); }

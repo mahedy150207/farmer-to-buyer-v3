@@ -3,12 +3,14 @@ import { isSameOriginRequest } from "@/lib/csrf";
 import { getCurrentUser } from "@/lib/authorization";
 import { changePassword } from "@/services/password-service";
 import { clearAuthResponse } from "@/services/auth-http";
-export const runtime = "nodejs";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 export async function POST(request: NextRequest) {
   if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Cross-origin request rejected." }, { status: 403 });
   const user = await getCurrentUser();
   if (!user) return clearAuthResponse(NextResponse.json({ error: "Unauthenticated." }, { status: 401 }));
+  const rate = await checkRateLimit(request, "change-password", 5, 60 * 60 * 1000, user.id);
+  if (!rate.allowed) return rateLimitResponse(rate.retryAfterSeconds, "Too many password change attempts. Try again later.");
   let input: unknown;
   try { input = await request.json(); } catch { return NextResponse.json({ error: "Invalid request." }, { status: 400 }); }
   const body = input && typeof input === "object" && !Array.isArray(input) ? input as Record<string, unknown> : null;

@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { readJson } from "@/lib/auth-validation";
 import { resetPassword } from "@/services/password-service";
-export const runtime = "nodejs";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
+  const rate = await checkRateLimit(request, "reset-password", 10, 60 * 60 * 1000);
+  if (!rate.allowed) return rateLimitResponse(rate.retryAfterSeconds, "Too many password reset attempts. Try again later.");
   const body = await readJson(request);
   const input = body && typeof body === "object" && !Array.isArray(body) ? body as Record<string, unknown> : null;
   const token = typeof input?.token === "string" && /^[a-f\d]{64}$/i.test(input.token) ? input.token : "";

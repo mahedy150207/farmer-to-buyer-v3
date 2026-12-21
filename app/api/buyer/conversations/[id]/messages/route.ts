@@ -9,7 +9,6 @@ import Notification from "@/models/Notification";
 import User from "@/models/User";
 import FarmerProfile from "@/models/FarmerProfile";
 
-export const runtime = "nodejs";
 type Context = { params: Promise<{ id: string }> };
 export async function GET(_request: Request, { params }: Context) {
   let buyer; try { buyer = await requireRole("buyer"); } catch { return NextResponse.json({ error: "অনুমতি নেই।" }, { status: 401 }); }

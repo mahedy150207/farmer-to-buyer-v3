@@ -5,6 +5,9 @@ export function isSameOriginRequest(request: Request): boolean {
   if (origin) {
     try { if (new URL(origin).origin !== expected) return false; }
     catch { return false; }
+  } else if (request.headers.get("sec-fetch-site") !== "same-origin") {
+    // Cookie-authenticated browser mutations must prove same-origin provenance.
+    return false;
   }
   return request.headers.get("sec-fetch-site") !== "cross-site";
 }

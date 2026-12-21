@@ -3,7 +3,6 @@ import { REFRESH_COOKIE, SESSION_COOKIE, verifyAccessToken } from "@/lib/auth-to
 import { revokeAuthSession } from "@/services/auth-service";
 import { clearAuthResponse } from "@/services/auth-http";
 import { isSameOriginRequest } from "@/lib/csrf";
-export const runtime = "nodejs";
 export async function POST(request: NextRequest) {
   if (!isSameOriginRequest(request)) return clearAuthResponse(NextResponse.json({ error: "Cross-origin request rejected." }, { status: 403 }));
   const claims = verifyAccessToken(request.cookies.get(SESSION_COOKIE)?.value ?? "");

@@ -7,7 +7,6 @@ import Conversation from "@/models/Conversation";
 import Message from "@/models/Message";
 import Notification from "@/models/Notification";
 
-export const runtime = "nodejs";
 type Context = { params: Promise<{ id: string }> };
 export async function GET(_request: Request, { params }: Context) {
   let farmer; try { farmer = await requireRole("farmer"); } catch { return NextResponse.json({ error: "অনুমতি নেই।" }, { status: 401 }); }

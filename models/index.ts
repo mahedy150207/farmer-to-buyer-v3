@@ -20,3 +20,4 @@ export { default as FavoriteProduct } from "@/models/FavoriteProduct";
 export { default as Category } from "@/models/Category";
 export { default as EmailTemplate } from "@/models/EmailTemplate";
 export { default as WebsiteSetting } from "@/models/WebsiteSetting";
+export { default as RateLimit } from "@/models/RateLimit";

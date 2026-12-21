@@ -7,7 +7,7 @@ import UploadAsset from "@/models/UploadAsset";
 import User from "@/models/User";
 import Product from "@/models/Product";
 import { deleteImage, getOptimizedImageUrl, uploadImage, type UploadFolder } from "@/services/cloudinary-service";
-export const runtime = "nodejs";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const MAX_FILES = 8;
@@ -40,6 +40,8 @@ export async function POST(request: NextRequest) {
   if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Cross-origin request rejected." }, { status: 403 });
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "অনুমতি নেই। আবার সাইন ইন করুন।" }, { status: 401 });
+  const rate = await checkRateLimit(request, "image-upload", 30, 60 * 60 * 1000, user.id);
+  if (!rate.allowed) return rateLimitResponse(rate.retryAfterSeconds, "Too many image uploads. Try again later.");
   const contentLength = Number(request.headers.get("content-length"));
   if (Number.isFinite(contentLength) && contentLength > MAX_FILES * MAX_FILE_BYTES + 512_000) return NextResponse.json({ error: "একবারে সর্বোচ্চ ৮টি ছবি আপলোড করা যাবে।" }, { status: 413 });
   let form: FormData;
@@ -86,6 +88,8 @@ export async function DELETE(request: NextRequest) {
   if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Cross-origin request rejected." }, { status: 403 });
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "অনুমতি নেই। আবার সাইন ইন করুন।" }, { status: 401 });
+  const rate = await checkRateLimit(request, "image-delete", 60, 60 * 60 * 1000, user.id);
+  if (!rate.allowed) return rateLimitResponse(rate.retryAfterSeconds, "Too many image deletion requests. Try again later.");
   let body: unknown;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "অনুরোধটি সঠিক নয়।" }, { status: 400 }); }
   const assetId = body && typeof body === "object" && !Array.isArray(body) && "assetId" in body && typeof body.assetId === "string" ? body.assetId : "";

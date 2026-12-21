@@ -14,8 +14,8 @@ import OrderItem from "@/models/OrderItem";
 import Product from "@/models/Product";
 import User from "@/models/User";
 import { sendOrderConfirmationEmail } from "@/services/email-service";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
-export const runtime = "nodejs";
 export async function GET() {
   let buyer; try { buyer = await requireRole("buyer"); } catch { return NextResponse.json({ error: "অনুমতি নেই।" }, { status: 401 }); }
   await connectToDatabase(); const orders = await Order.find({ buyerId: buyer._id }).sort({ createdAt: -1 }).limit(100).lean();
@@ -25,6 +25,8 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   if (!isSameOriginRequest(request)) return NextResponse.json({ error: "অনুরোধ গ্রহণ করা যায়নি।" }, { status: 403 });
   let buyer; try { buyer = await requireRole("buyer"); } catch { return NextResponse.json({ error: "ক্রেতা হিসেবে লগইন করুন।" }, { status: 401 }); }
+  const rate = await checkRateLimit(request, "buyer-order-create", 20, 60 * 60 * 1000, buyer.id);
+  if (!rate.allowed) return rateLimitResponse(rate.retryAfterSeconds, "Too many order requests. Try again later.");
   let body: Record<string, unknown>; try { const raw = await request.json(); if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error(); body = raw as Record<string, unknown>; } catch { return NextResponse.json({ error: "অর্ডারের তথ্য সঠিক নয়।" }, { status: 400 }); }
   const productId = typeof body.productId === "string" ? body.productId : "";
   const quantity = typeof body.quantity === "number" ? body.quantity : Number(body.quantity);

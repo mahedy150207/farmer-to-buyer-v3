@@ -9,8 +9,9 @@ import Message from "@/models/Message";
 import Notification from "@/models/Notification";
 import Product from "@/models/Product";
 import User from "@/models/User";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
+import { recordAdminActivity } from "@/services/admin-audit";
 
-export const runtime = "nodejs";
 type Context = { params: Promise<{ id: string }> };
 async function access(id: string) {
   const user = await getCurrentUser(); if (!user) return { error: NextResponse.json({ error: "লগইন করুন।" }, { status: 401 }) } as const;
@@ -24,6 +25,7 @@ export async function GET(request: NextRequest, { params }: Context) {
   const afterValue = request.nextUrl.searchParams.get("after"); const after = afterValue ? new Date(afterValue) : null;
   if (afterValue && (!after || !Number.isFinite(after.getTime()))) return NextResponse.json({ error: "সময়সীমা সঠিক নয়।" }, { status: 400 });
   if (result.user.role !== "admin") await Message.updateMany({ conversationId: result.conversation._id, recipientId: result.user._id, readAt: { $exists: false } }, { $set: { readAt: new Date() } });
+  else await recordAdminActivity(result.user, "private_conversation.view", "Conversation", id, request, { access: "messages_api" });
   const query = { conversationId: result.conversation._id, deletedAt: { $exists: false }, ...(after ? { createdAt: { $gt: after } } : {}) };
   const messages = await Message.find(query).sort({ createdAt: after ? 1 : -1 }).limit(100).populate({ path: "senderId", select: "name role profileImage" }).lean();
   if (!after) messages.reverse();
@@ -33,6 +35,8 @@ export async function GET(request: NextRequest, { params }: Context) {
 export async function POST(request: NextRequest, { params }: Context) {
   if (!isSameOriginRequest(request)) return NextResponse.json({ error: "অনুরোধ গ্রহণ করা যায়নি।" }, { status: 403 });
   const { id } = await params; const result = await access(id); if ("error" in result) return result.error;
+  const rate = await checkRateLimit(request, "conversation-message", 60, 60 * 60 * 1000, result.user.id);
+  if (!rate.allowed) return rateLimitResponse(rate.retryAfterSeconds, "Too many messages. Try again later.");
   if (!["buyer", "farmer"].includes(result.user.role)) return NextResponse.json({ error: "অ্যাডমিন অ্যাকাউন্ট থেকে বার্তা পাঠানো যাবে না।" }, { status: 403 });
   if (result.conversation.status !== "open") return NextResponse.json({ error: "কথোপকথনটি বন্ধ আছে।" }, { status: 409 });
   let body: Record<string, unknown>; try { const value = await request.json(); if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(); body = value as Record<string, unknown>; } catch { return NextResponse.json({ error: "বার্তার তথ্য সঠিক নয়।" }, { status: 400 }); }

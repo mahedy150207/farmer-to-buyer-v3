@@ -6,11 +6,13 @@ import { connectToDatabase } from "@/lib/mongodb";
 import Conversation from "@/models/Conversation";
 import FarmerProfile from "@/models/FarmerProfile";
 import User from "@/models/User";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
-export const runtime = "nodejs";
 export async function POST(request: NextRequest) {
   if (!isSameOriginRequest(request)) return NextResponse.json({ error: "অনুরোধ গ্রহণ করা যায়নি।" }, { status: 403 });
   let buyer; try { buyer = await requireRole("buyer"); } catch { return NextResponse.json({ error: "কৃষকের সঙ্গে যোগাযোগ করতে ক্রেতা হিসেবে লগইন করুন।" }, { status: 401 }); }
+  const rate = await checkRateLimit(request, "conversation-create", 30, 60 * 60 * 1000, buyer.id);
+  if (!rate.allowed) return rateLimitResponse(rate.retryAfterSeconds, "Too many conversations. Try again later.");
   let farmerId = ""; try { const body = await request.json(); if (body && typeof body.farmerId === "string") farmerId = body.farmerId; } catch { /* invalid body below */ }
   if (!Types.ObjectId.isValid(farmerId) || farmerId === String(buyer._id)) return NextResponse.json({ error: "কৃষককে পাওয়া যায়নি।" }, { status: 404 });
   await connectToDatabase();
