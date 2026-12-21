@@ -1,0 +1,67 @@
+import { randomBytes } from "node:crypto";
+import { NextRequest, NextResponse } from "next/server";
+import { Types } from "mongoose";
+import { requireRole } from "@/lib/authorization";
+import { isSameOriginRequest } from "@/lib/csrf";
+import { connectToDatabase } from "@/lib/mongodb";
+import Conversation from "@/models/Conversation";
+import FarmerProfile from "@/models/FarmerProfile";
+import Message from "@/models/Message";
+import Notification from "@/models/Notification";
+import Order from "@/models/Order";
+import OrderItem from "@/models/OrderItem";
+import Product from "@/models/Product";
+import User from "@/models/User";
+import { sendOrderConfirmationEmail } from "@/services/email-service";
+
+export const runtime = "nodejs";
+export async function GET() {
+  let buyer; try { buyer = await requireRole("buyer"); } catch { return NextResponse.json({ error: "অনুমতি নেই।" }, { status: 401 }); }
+  await connectToDatabase(); const orders = await Order.find({ buyerId: buyer._id }).sort({ createdAt: -1 }).limit(100).lean();
+  const items = orders.length ? await OrderItem.find({ orderId: { $in: orders.map((order) => order._id) } }).lean() : [];
+  return NextResponse.json({ orders: orders.map((order) => ({ ...order, id: String(order._id), items: items.filter((item) => String(item.orderId) === String(order._id)).map((item) => ({ name: item.name, quantity: item.quantity, unit: item.unit, lineTotal: item.lineTotal })) })) }, { headers: { "Cache-Control": "private, no-store" } });
+}
+export async function POST(request: NextRequest) {
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "অনুরোধ গ্রহণ করা যায়নি।" }, { status: 403 });
+  let buyer; try { buyer = await requireRole("buyer"); } catch { return NextResponse.json({ error: "ক্রেতা হিসেবে লগইন করুন।" }, { status: 401 }); }
+  let body: Record<string, unknown>; try { const raw = await request.json(); if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error(); body = raw as Record<string, unknown>; } catch { return NextResponse.json({ error: "অর্ডারের তথ্য সঠিক নয়।" }, { status: 400 }); }
+  const productId = typeof body.productId === "string" ? body.productId : "";
+  const quantity = typeof body.quantity === "number" ? body.quantity : Number(body.quantity);
+  const address = typeof body.deliveryAddress === "string" ? body.deliveryAddress.trim().slice(0, 500) : "";
+  const district = typeof body.district === "string" ? body.district.trim().slice(0, 100) : "";
+  const upazila = typeof body.upazila === "string" ? body.upazila.trim().slice(0, 100) : "";
+  const notes = typeof body.notes === "string" ? body.notes.trim().slice(0, 1000) : "";
+  if (!Types.ObjectId.isValid(productId) || !Number.isFinite(quantity) || quantity <= 0 || quantity > 1_000_000 || !address || !district || !upazila) return NextResponse.json({ error: "পণ্য, পরিমাণ ও ডেলিভারির ঠিকানা সঠিকভাবে দিন।" }, { status: 400 });
+  await connectToDatabase();
+  const product = await Product.findOne({ _id: productId, status: "active" }).select("farmerId name category slug price unit district upazila availableQuantity");
+  if (!product || product.availableQuantity < quantity) return NextResponse.json({ error: "এই পরিমাণ পণ্য এখন উপলব্ধ নেই।" }, { status: 409 });
+  const farmer = await User.findOne({ _id: product.farmerId, role: "farmer", accountStatus: "active", isActive: true, isEmailVerified: true }).select("_id name email");
+  if (!farmer || !await FarmerProfile.exists({ userId: farmer._id, verificationStatus: "verified" })) return NextResponse.json({ error: "কৃষকের পণ্যটি এখন অর্ডার করা যাচ্ছে না।" }, { status: 409 });
+  const reserved = await Product.findOneAndUpdate({ _id: product._id, farmerId: farmer._id, status: "active", availableQuantity: { $gte: quantity } }, { $inc: { availableQuantity: -quantity } }, { new: true }).select("availableQuantity");
+  if (!reserved) return NextResponse.json({ error: "অন্য ক্রেতা এই পণ্য কিনেছেন। উপলব্ধ পরিমাণ আবার দেখুন।" }, { status: 409 });
+  const subtotal = Math.round(product.price * quantity * 100) / 100;
+  const orderNumber = `KB-${Date.now().toString(36).toUpperCase()}-${randomBytes(3).toString("hex").toUpperCase()}`;
+  let order;
+  try {
+    order = await Order.create({ buyerId: buyer._id, farmerId: farmer._id, orderNumber, status: "pending", subtotal, deliveryFee: 0, total: subtotal, deliveryAddress: address, district, upazila, notes });
+    await OrderItem.create({ orderId: order._id, productId: product._id, farmerId: farmer._id, name: product.name, quantity, unit: product.unit, unitPrice: product.price, lineTotal: subtotal });
+  } catch {
+    if (order) await Order.deleteOne({ _id: order._id, buyerId: buyer._id });
+    const restored = await Product.findOneAndUpdate({ _id: product._id, farmerId: farmer._id }, { $inc: { availableQuantity: quantity } }, { new: true }).select("availableQuantity");
+    if (restored?.availableQuantity) await Product.updateOne({ _id: product._id, farmerId: farmer._id, status: "sold_out" }, { $set: { status: "active" } });
+    return NextResponse.json({ error: "অর্ডার তৈরি হয়নি। আবার চেষ্টা করুন।" }, { status: 500 });
+  }
+  if (reserved.availableQuantity === 0) await Product.updateOne({ _id: product._id, farmerId: farmer._id, availableQuantity: 0 }, { $set: { status: "sold_out" } });
+  await Promise.allSettled([
+    Notification.create({ userId: farmer._id, type: "new_order", title: "নতুন ক্রয় অনুরোধ", body: `${buyer.name} ${product.name} পণ্যের জন্য ${quantity} ${product.unit} অর্ডার করেছেন।`, link: "/farmer/dashboard#orders" }),
+    (async () => { const conversationId = await ensureConversation(buyer._id, farmer._id, product._id); const orderMessage = await Message.create({ conversationId, senderId: buyer._id, recipientId: farmer._id, body: `${product.name} — ${quantity} ${product.unit} অর্ডার অনুরোধ পাঠিয়েছি।` }); await Conversation.updateOne({ _id: conversationId, participants: buyer._id }, { $set: { lastMessageId: orderMessage._id, lastMessageAt: orderMessage.createdAt } }); })(),
+  ]);
+  void sendOrderConfirmationEmail({ email: buyer.email, name: buyer.name, orderNumber, total: `৳${subtotal}` }).catch(() => undefined);
+  return NextResponse.json({ success: true, orderId: String(order._id), orderNumber }, { status: 201 });
+}
+
+async function ensureConversation(buyerId: Types.ObjectId, farmerId: Types.ObjectId, productId: Types.ObjectId) {
+  let conversation = await Conversation.findOne({ productId, participants: { $all: [buyerId, farmerId], $size: 2 }, status: "open" });
+  if (!conversation) conversation = await Conversation.create({ productId, participants: [buyerId, farmerId], status: "open" });
+  return conversation._id;
+}
