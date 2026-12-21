@@ -1,1 +1,28 @@
-import mongoose from "mongoose";import{env}from"@/lib/env";type Cache={connection:typeof mongoose|null;promise:Promise<typeof mongoose>|null};const root=globalThis as typeof globalThis&{mongooseCache?:Cache};const cache=root.mongooseCache??={connection:null,promise:null};export async function connectToDatabase(){if(cache.connection)return cache.connection;cache.promise??=mongoose.connect(env.mongodbUri,{bufferCommands:false});try{cache.connection=await cache.promise;return cache.connection}catch(e){cache.promise=null;throw e}}
+import mongoose from "mongoose";
+import { env } from "@/lib/env";
+
+type MongooseCache = {
+  connection: typeof mongoose | null;
+  promise: Promise<typeof mongoose> | null;
+};
+
+const globalMongoose = globalThis as typeof globalThis & { mongooseCache?: MongooseCache };
+const cache = (globalMongoose.mongooseCache ??= { connection: null, promise: null });
+
+/** Reuses one connection and one in-flight connection attempt across Next.js reloads. */
+export async function connectToDatabase(): Promise<typeof mongoose> {
+  if (cache.connection?.connection.readyState === 1) return cache.connection;
+  cache.connection = null;
+  cache.promise ??= mongoose.connect(env.mongodbUri, {
+    bufferCommands: false,
+    maxPoolSize: Number(process.env.MONGODB_MAX_POOL_SIZE) || 10,
+    serverSelectionTimeoutMS: 10_000,
+  });
+  try {
+    cache.connection = await cache.promise;
+    return cache.connection;
+  } catch (error) {
+    cache.promise = null;
+    throw error;
+  }
+}
