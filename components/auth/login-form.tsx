@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 
-export default function LoginForm() {
+export default function LoginForm({ nextPath = "/" }: { nextPath?: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -12,7 +12,7 @@ export default function LoginForm() {
       const response = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: form.get("email"), password: form.get("password") }) });
       const result = await response.json();
       if (!response.ok) throw new Error("ইমেইল ও পাসওয়ার্ড যাচাই করুন। ইমেইল নিশ্চিত না হলে আগে তা যাচাই করুন।");
-      window.location.assign("/");
+      window.location.assign(nextPath);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "লগইন করা যায়নি।"); }
     finally { setBusy(false); }
   }
