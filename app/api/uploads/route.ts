@@ -93,7 +93,11 @@ export async function DELETE(request: NextRequest) {
   await connectToDatabase();
   const asset = await UploadAsset.findOne({ _id: assetId, ownerId: user._id });
   if (!asset) return NextResponse.json({ error: "ছবিটি পাওয়া যায়নি বা মুছে ফেলার অনুমতি নেই।" }, { status: 404 });
-  if (asset.folder === "products" && await Product.exists({ "imageAssets.assetId": asset._id })) return NextResponse.json({ error: "এই ছবি পণ্যের সঙ্গে যুক্ত আছে। আগে পণ্য থেকে ছবিটি সরান।" }, { status: 409 });
+  if (asset.folder === "products") {
+    const linkedProduct = await Product.findOne({ "imageAssets.assetId": asset._id }).select("_id farmerId");
+    if (linkedProduct && String(linkedProduct.farmerId) !== String(user._id)) return NextResponse.json({ error: "এই পণ্যের ছবি মুছতে অনুমতি নেই।" }, { status: 403 });
+    if (linkedProduct) await Product.updateOne({ _id: linkedProduct._id, farmerId: user._id }, { $pull: { imageAssets: { assetId: asset._id } } });
+  }
   try {
     const result = await deleteImage(asset.publicId);
     if (result.result !== "ok" && result.result !== "not found") throw new Error("CLOUDINARY_DELETE_FAILED");
