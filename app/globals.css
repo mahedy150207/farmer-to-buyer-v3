@@ -450,3 +450,34 @@ img { display: block; max-width: 100%; }
 @media (max-width: 420px) { .communication-header > a:first-child { max-width: 80px; }.communication-market-link { max-width: 104px; text-align: center; }.communication-composer { flex-wrap: wrap; }.communication-composer textarea { order: 1; flex-basis: 100%; }.communication-offer-toggle { flex: 1; }.communication-composer > .communication-send { flex: 1; }.communication-product-chip { max-width: 120px; }.communication-product-chip small { max-width: 85px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
 .communication-inbox-toggle { display: none; padding: 7px 9px; border: 1px solid #dce8d5; border-radius: 8px; background: #fff; color: #477342; font: inherit; font-size: 9px; font-weight: 700; }
 @media (max-width: 760px) { .communication-inbox-toggle { display: block; }.communication-page.show-conversations .communication-list { display: flex; }.communication-page.show-conversations .communication-thread { display: none; } }
+.buyer-order-action { display: inline-flex; align-items: center; justify-content: center; min-height: 28px; margin: 2px; padding: 4px 8px; border: 1px solid #dce7d6; border-radius: 6px; background: #f5f8f2; color: #426e3e; text-decoration: none; font: inherit; font-size: 9px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.farmer-status.status-accepted, .buyer-status.status-accepted { background: #eaf5e7; color: #347440; }
+.farmer-status.status-negotiating, .buyer-status.status-negotiating { background: #fff4df; color: #a37925; }
+.farmer-order-print { display: inline-flex; margin-left: 7px; color: #467440; font-size: 10px; font-weight: 700; text-decoration: none; }
+.print-order { min-height: 100vh; padding: 28px 18px; background: #f2f5ef; color: #293b2e; font-family: 'Tiro Bangla', serif; }
+.print-order-actions { display: flex; width: min(820px, 100%); justify-content: space-between; margin: 0 auto 14px; }
+.print-order-actions a, .print-order-actions button { padding: 8px 12px; border: 1px solid #dce6d8; border-radius: 8px; background: white; color: #376b3c; font: inherit; text-decoration: none; cursor: pointer; }
+.print-order article { width: min(820px, 100%); margin: auto; padding: clamp(20px, 5vw, 48px); border: 1px solid #e4e9df; border-radius: 14px; background: white; box-shadow: 0 12px 35px #2433240c; }
+.print-order article > header { padding-bottom: 20px; border-bottom: 1px solid #e9ede6; text-align: center; }
+.print-order article > header > span { color: #5d8053; font-size: 13px; font-weight: 700; }
+.print-order article h1 { margin: 7px 0; font-size: 26px; }
+.print-order article > header > strong { font-size: 18px; }
+.print-order article > header p { margin: 6px 0 10px; color: #6e7a6b; }
+.print-status { display: inline-block; padding: 4px 12px; border-radius: 20px; background: #edf4e9; font-size: 12px; }
+.print-parties { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 20px 0; }
+.print-parties > div { padding: 14px; border: 1px solid #e7ece3; border-radius: 10px; }
+.print-parties h2, .print-history h2 { margin: 0 0 8px; color: #456e3e; font-size: 15px; }
+.print-parties p { margin: 3px 0; color: #60705e; font-size: 12px; overflow-wrap: anywhere; }
+.print-order table { width: 100%; border-collapse: collapse; }
+.print-order th, .print-order td { padding: 9px 7px; border-bottom: 1px solid #e9ede6; text-align: left; font-size: 12px; }
+.print-order th { color: #657361; background: #f7f9f5; }
+.print-total { width: min(330px, 100%); margin: 18px 0 22px auto; }
+.print-total p { display: flex; justify-content: space-between; margin: 5px 0; color: #5f6d5e; font-size: 12px; }
+.print-total .print-grand-total { padding-top: 8px; border-top: 1px solid #dfe6da; color: #2e6037; font-size: 16px; font-weight: 700; }
+.print-total small { display: block; color: #758171; text-align: right; }
+.print-history { padding-top: 16px; border-top: 1px solid #e9ede6; }
+.print-history > p { display: grid; grid-template-columns: 140px 1fr auto; gap: 12px; padding: 7px 0; border-bottom: 1px solid #f0f2ee; font-size: 11px; }
+.print-history time { color: #788474; }
+.print-order article > footer { margin-top: 24px; color: #8a9585; font-size: 10px; text-align: center; }
+@media print { @page { size: A4; margin: 12mm; } body { background: white !important; } .print-order { min-height: 0; padding: 0; background: white; } .print-order article { width: 100%; padding: 0; border: 0; border-radius: 0; box-shadow: none; } .print-order-actions { display: none; } }
+@media (max-width: 600px) { .print-order { padding: 12px 8px; }.print-order article { padding: 16px 12px; }.print-parties { grid-template-columns: 1fr; gap: 10px; }.print-order th, .print-order td { padding: 7px 4px; font-size: 10px; }.print-history > p { grid-template-columns: 1fr; gap: 2px; } }

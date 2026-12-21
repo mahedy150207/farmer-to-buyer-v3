@@ -4,6 +4,7 @@ import { Types } from "mongoose";
 import { requireRole } from "@/lib/authorization";
 import { isSameOriginRequest } from "@/lib/csrf";
 import { connectToDatabase } from "@/lib/mongodb";
+import { withMongoTransaction } from "@/lib/mongo-transaction";
 import Conversation from "@/models/Conversation";
 import FarmerProfile from "@/models/FarmerProfile";
 import Message from "@/models/Message";
@@ -48,26 +49,29 @@ export async function POST(request: NextRequest) {
     if (!offerConversation) return NextResponse.json({ error: "এই প্রস্তাবটি পণ্যের সঙ্গে মেলেনি।" }, { status: 409 });
     unitPrice = acceptedOffer.offer.amount;
   }
-  const reserved = await Product.findOneAndUpdate({ _id: product._id, farmerId: farmer._id, status: "active", availableQuantity: { $gte: quantity } }, { $inc: { availableQuantity: -quantity } }, { new: true }).select("availableQuantity");
-  if (!reserved) return NextResponse.json({ error: "অন্য ক্রেতা এই পণ্য কিনেছেন। উপলব্ধ পরিমাণ আবার দেখুন।" }, { status: 409 });
   const subtotal = Math.round(unitPrice * quantity * 100) / 100;
-  const orderNumber = `KB-${Date.now().toString(36).toUpperCase()}-${randomBytes(3).toString("hex").toUpperCase()}`;
-  let order;
+  const orderNumber = `KB-${Date.now().toString(36).toUpperCase()}-${randomBytes(5).toString("hex").toUpperCase()}`;
+  let order: { _id: Types.ObjectId; orderNumber: string };
+  let reservedQuantity = 0;
   try {
-    order = await Order.create({ buyerId: buyer._id, farmerId: farmer._id, orderNumber, status: "pending", subtotal, deliveryFee: 0, total: subtotal, deliveryAddress: address, district, upazila, notes });
-    if (acceptedOffer) {
-      const claimedOffer = await Message.findOneAndUpdate({ _id: acceptedOffer._id, "offer.status": "accepted", "offer.orderId": { $exists: false } }, { $set: { "offer.orderId": order._id } }, { new: true });
-      if (!claimedOffer) throw new Error("OFFER_ALREADY_USED");
-    }
-    await OrderItem.create({ orderId: order._id, productId: product._id, farmerId: farmer._id, name: product.name, quantity, unit: product.unit, unitPrice, lineTotal: subtotal });
+    const created = await withMongoTransaction(async (session) => {
+      const reserved = await Product.findOneAndUpdate({ _id: product._id, farmerId: farmer._id, status: "active", availableQuantity: { $gte: quantity } }, { $inc: { availableQuantity: -quantity } }, { new: true, ...(session ? { session } : {}) }).select("availableQuantity");
+      if (!reserved) throw new Error("INSUFFICIENT_STOCK");
+      reservedQuantity = quantity;
+      const [newOrder] = await Order.create([{ buyerId: buyer._id, farmerId: farmer._id, orderNumber, status: "pending", subtotal, deliveryFee: 0, total: subtotal, deliveryAddress: address, district, upazila, notes, statusHistory: [{ status: "pending", actorId: buyer._id, note: "ক্রেতা ক্রয় অনুরোধ পাঠিয়েছেন" }] }], session ? { session } : {});
+      if (acceptedOffer) {
+        const claimedOffer = await Message.findOneAndUpdate({ _id: acceptedOffer._id, "offer.status": "accepted", "offer.orderId": { $exists: false } }, { $set: { "offer.orderId": newOrder._id } }, { new: true, ...(session ? { session } : {}) });
+        if (!claimedOffer) throw new Error("OFFER_ALREADY_USED");
+      }
+      await OrderItem.create([{ orderId: newOrder._id, productId: product._id, farmerId: farmer._id, name: product.name, quantity, unit: product.unit, unitPrice, lineTotal: subtotal }], session ? { session } : {});
+      return { order: newOrder, availableQuantity: reserved.availableQuantity };
+    });
+    order = created.order;
+    if (created.availableQuantity === 0) await Product.updateOne({ _id: product._id, farmerId: farmer._id, availableQuantity: 0 }, { $set: { status: "sold_out" } });
   } catch {
-    if (order) await Order.deleteOne({ _id: order._id, buyerId: buyer._id });
-    if (order && acceptedOffer) await Message.updateOne({ _id: acceptedOffer._id, "offer.orderId": order._id }, { $unset: { "offer.orderId": 1 } });
-    const restored = await Product.findOneAndUpdate({ _id: product._id, farmerId: farmer._id }, { $inc: { availableQuantity: quantity } }, { new: true }).select("availableQuantity");
-    if (restored?.availableQuantity) await Product.updateOne({ _id: product._id, farmerId: farmer._id, status: "sold_out" }, { $set: { status: "active" } });
+    if (!reservedQuantity) return NextResponse.json({ error: "অন্য ক্রেতা এই পণ্য কিনেছেন। উপলব্ধ পরিমাণ আবার দেখুন।" }, { status: 409 });
     return NextResponse.json({ error: "অর্ডার তৈরি হয়নি। আবার চেষ্টা করুন।" }, { status: 500 });
   }
-  if (reserved.availableQuantity === 0) await Product.updateOne({ _id: product._id, farmerId: farmer._id, availableQuantity: 0 }, { $set: { status: "sold_out" } });
   await Promise.allSettled([
     Notification.create({ userId: farmer._id, type: "new_order", title: "নতুন ক্রয় অনুরোধ", body: `${buyer.name} ${product.name} পণ্যের জন্য ${quantity} ${product.unit} অর্ডার করেছেন।`, link: "/farmer/dashboard#orders" }),
     (async () => { const conversationId = await ensureConversation(buyer._id, farmer._id, product._id); const orderMessage = await Message.create({ conversationId, senderId: buyer._id, recipientId: farmer._id, body: `${product.name} — ${quantity} ${product.unit} অর্ডার অনুরোধ পাঠিয়েছি।` }); await Conversation.updateOne({ _id: conversationId, participants: buyer._id }, { $set: { lastMessageId: orderMessage._id, lastMessageAt: orderMessage.createdAt } }); })(),
