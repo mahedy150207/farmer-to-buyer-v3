@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { AuthorizationError, requireRole } from "@/lib/authorization";
 import { isSameOriginRequest } from "@/lib/csrf";
 import { getEmailConfigForAdmin, removeEmailConfig, saveEmailConfig } from "@/services/email-config-service";
+import { recordAdminActivity } from "@/services/admin-audit";
 export const runtime = "nodejs";
 
 function authorizationResponse(error: unknown) {
@@ -19,7 +20,7 @@ export async function GET() {
 export async function PUT(request: Request) {
   if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Cross-origin request rejected." }, { status: 403 });
   try {
-    await requireRole("admin");
+    const admin = await requireRole("admin");
     let raw: unknown;
     try { raw = await request.json(); } catch { return NextResponse.json({ error: "Invalid JSON." }, { status: 400 }); }
     const body = raw && typeof raw === "object" && !Array.isArray(raw) ? raw as Record<string, unknown> : null;
@@ -37,6 +38,7 @@ export async function PUT(request: Request) {
       if (error instanceof Error && (error.message === "SMTP_PASSWORD_REQUIRED" || error.message.includes("EMAIL_ENCRYPTION_KEY"))) return NextResponse.json({ error: error.message === "SMTP_PASSWORD_REQUIRED" ? "Enter an SMTP password before saving this configuration." : "Configure EMAIL_ENCRYPTION_KEY on the server before saving SMTP credentials." }, { status: 503 });
       throw error;
     }
+    await recordAdminActivity(admin, "email_config.update", "EmailConfig", undefined, request, { host, fromEmail, enabled: body.enabled });
     return NextResponse.json({ config: await getEmailConfigForAdmin() }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) { return authorizationResponse(error); }
 }
@@ -44,8 +46,9 @@ export async function PUT(request: Request) {
 export async function DELETE(request: Request) {
   if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Cross-origin request rejected." }, { status: 403 });
   try {
-    await requireRole("admin");
+    const admin = await requireRole("admin");
     await removeEmailConfig();
+    await recordAdminActivity(admin, "email_config.delete", "EmailConfig", undefined, request);
     return NextResponse.json({ config: await getEmailConfigForAdmin() }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) { return authorizationResponse(error); }
 }

@@ -2,6 +2,8 @@ import nodemailer, { type Transporter } from "nodemailer";
 import { createHash } from "node:crypto";
 import { getEffectiveSmtpSettings, type SmtpSettings } from "@/services/email-config-service";
 import * as templates from "@/services/email-templates";
+import EmailTemplate from "@/models/EmailTemplate";
+import { connectToDatabase } from "@/lib/mongodb";
 
 let transport: { fingerprint: string; client: Transporter } | null = null;
 
@@ -33,7 +35,20 @@ export async function verifySmtpConfiguration(settings?: SmtpSettings) {
   await client.verify();
 }
 
-async function send(to: string, subject: string, content: templates.EmailContent) {
+async function send(to: string, subject: string, content: templates.EmailContent, templateKey?: string, variables: Record<string, string> = {}) {
+  if (templateKey) {
+    try {
+      await connectToDatabase();
+      const managed = await EmailTemplate.findOne({ key: templateKey, isActive: true }).lean();
+      if (managed) {
+        const interpolate = (input: string) => input.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_, key: string) => variables[key] ?? "");
+        subject = interpolate(managed.subject);
+        content = templates.managedEmailTemplate(interpolate(managed.title), interpolate(managed.body), managed.buttonText ? interpolate(managed.buttonText) : undefined, variables.url);
+      }
+    } catch {
+      // Database-managed templates are optional; retain the safe built-in template on lookup failure.
+    }
+  }
   const { client, settings } = await getTransport();
   await client.sendMail({ from: { name: settings.fromName, address: settings.fromEmail }, to, subject, text: content.text, html: content.html });
 }
@@ -45,39 +60,39 @@ function appUrl(path: string) {
 }
 
 export function sendWelcomeEmail(email: string, name: string) {
-  return send(email, "কৃষক থেকে ক্রেতায় আপনাকে স্বাগতম", templates.welcomeEmail(name, appUrl("/dashboard")));
+  const url = appUrl("/dashboard"); return send(email, "কৃষক থেকে ক্রেতায় আপনাকে স্বাগতম", templates.welcomeEmail(name, url), "welcome", { name, url });
 }
 
 export function sendVerificationEmail(email: string, name: string, token: string) {
-  return send(email, "ইমেইল ঠিকানা যাচাই করুন", templates.verificationEmail(name, appUrl(`/verify-email?token=${encodeURIComponent(token)}`)));
+  const url = appUrl(`/verify-email?token=${encodeURIComponent(token)}`); return send(email, "ইমেইল ঠিকানা যাচাই করুন", templates.verificationEmail(name, url), "email_verification", { name, url });
 }
 
 export function sendPasswordResetEmail(email: string, name: string, token: string) {
-  return send(email, "পাসওয়ার্ড নতুন করে সেট করুন", templates.passwordResetEmail(name, appUrl(`/reset-password?token=${encodeURIComponent(token)}`)));
+  const url = appUrl(`/reset-password?token=${encodeURIComponent(token)}`); return send(email, "পাসওয়ার্ড নতুন করে সেট করুন", templates.passwordResetEmail(name, url), "password_reset", { name, url });
 }
 
 export function sendPasswordChangedEmail(email: string, name: string) {
-  return send(email, "আপনার পাসওয়ার্ড পরিবর্তিত হয়েছে", templates.passwordChangedEmail(name));
+  return send(email, "আপনার পাসওয়ার্ড পরিবর্তিত হয়েছে", templates.passwordChangedEmail(name), "password_changed", { name });
 }
 
 export function sendOrderConfirmationEmail(input: { email: string; name: string; orderNumber: string; total: string }) {
-  return send(input.email, `অর্ডার নিশ্চিতকরণ: ${input.orderNumber}`, templates.orderConfirmationEmail(input.name, input.orderNumber, input.total, appUrl(`/dashboard/orders`)));
+  const url = appUrl(`/dashboard/orders`); return send(input.email, `অর্ডার নিশ্চিতকরণ: ${input.orderNumber}`, templates.orderConfirmationEmail(input.name, input.orderNumber, input.total, url), "order_confirmation", { ...input, url });
 }
 
 export function sendOrderStatusEmail(input: { email: string; name: string; orderNumber: string; status: string }) {
-  return send(input.email, `অর্ডার আপডেট: ${input.orderNumber}`, templates.orderStatusEmail(input.name, input.orderNumber, input.status, appUrl("/dashboard/orders")));
+  const url = appUrl("/dashboard/orders"); return send(input.email, `অর্ডার আপডেট: ${input.orderNumber}`, templates.orderStatusEmail(input.name, input.orderNumber, input.status, url), "order_status", { ...input, url });
 }
 
 export function sendBuyerInquiryNotificationEmail(input: { email: string; farmerName: string; buyerName: string; productName: string; message: string; conversationUrl: string }) {
-  return send(input.email, `আপনার পণ্যে নতুন আগ্রহ: ${input.productName}`, templates.buyerInquiryEmail(input.farmerName, input.buyerName, input.productName, input.message, safeAppUrl(input.conversationUrl)));
+  const url = safeAppUrl(input.conversationUrl); return send(input.email, `আপনার পণ্যে নতুন আগ্রহ: ${input.productName}`, templates.buyerInquiryEmail(input.farmerName, input.buyerName, input.productName, input.message, url), "buyer_inquiry", { name: input.farmerName, ...input, url });
 }
 
 export function sendFarmerMessageNotificationEmail(input: { email: string; buyerName: string; farmerName: string; message: string; conversationUrl: string }) {
-  return send(input.email, "কৃষকের কাছ থেকে নতুন বার্তা", templates.farmerMessageEmail(input.buyerName, input.farmerName, input.message, safeAppUrl(input.conversationUrl)));
+  const url = safeAppUrl(input.conversationUrl); return send(input.email, "কৃষকের কাছ থেকে নতুন বার্তা", templates.farmerMessageEmail(input.buyerName, input.farmerName, input.message, url), "farmer_message", { name: input.buyerName, ...input, url });
 }
 
 export function sendAdminNotificationEmail(input: { email: string; adminName: string; title: string; details: string; adminUrl?: string }) {
-  return send(input.email, `অ্যাডমিন বিজ্ঞপ্তি: ${input.title}`, templates.adminNotificationEmail(input.adminName, input.title, input.details, safeAppUrl(input.adminUrl ?? "/admin")));
+  const url = safeAppUrl(input.adminUrl ?? "/admin"); return send(input.email, `অ্যাডমিন বিজ্ঞপ্তি: ${input.title}`, templates.adminNotificationEmail(input.adminName, input.title, input.details, url), "admin_notification", { name: input.adminName, ...input, url });
 }
 
 function safeAppUrl(path: string) {

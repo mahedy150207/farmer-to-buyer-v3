@@ -12,6 +12,10 @@ function template(input: TemplateInput): EmailContent {
   return { html, text };
 }
 
+export function managedEmailTemplate(title: string, body: string, buttonText?: string, buttonUrl?: string): EmailContent {
+  return template({ preheader: title, title, paragraphs: body.split(/\n{2,}/).filter(Boolean), ...(buttonText && buttonUrl ? { buttonText, buttonUrl } : {}) });
+}
+
 export const welcomeEmail = (name: string, url: string) => template({ preheader: "কৃষক থেকে ক্রেতা প্ল্যাটফর্মে আপনাকে স্বাগতম।", title: "আমাদের সঙ্গে যুক্ত হওয়ার জন্য ধন্যবাদ", greeting: `প্রিয় ${name},`, paragraphs: ["আপনার অ্যাকাউন্ট তৈরি হয়েছে। এখন কৃষিপণ্যের বাজার, ক্রেতা ও কৃষকদের সঙ্গে সহজে যোগাযোগ করতে পারবেন।"], buttonText: "অ্যাকাউন্টে যান", buttonUrl: url });
 export const verificationEmail = (name: string, url: string) => template({ preheader: "আপনার ইমেইল ঠিকানা যাচাই করুন।", title: "ইমেইল ঠিকানা যাচাই করুন", greeting: `প্রিয় ${name},`, paragraphs: ["আপনার ইমেইল ঠিকানা নিশ্চিত করতে নিচের বোতামে চাপ দিন। এই লিংকটি ৩০ মিনিটের মধ্যে ব্যবহার করতে হবে।", "আপনি অ্যাকাউন্ট তৈরি না করে থাকলে এই বার্তাটি উপেক্ষা করুন।"], buttonText: "ইমেইল যাচাই করুন", buttonUrl: url });
 export const passwordResetEmail = (name: string, url: string) => template({ preheader: "আপনার পাসওয়ার্ড পরিবর্তনের অনুরোধ পেয়েছি।", title: "পাসওয়ার্ড নতুন করে সেট করুন", greeting: `প্রিয় ${name},`, paragraphs: ["আপনার অ্যাকাউন্টের পাসওয়ার্ড পরিবর্তনের অনুরোধ পেয়েছি। নিচের নিরাপদ লিংকটি ৩০ মিনিটের মধ্যে ব্যবহার করুন।", "আপনি এই অনুরোধ না করে থাকলে কোনো পদক্ষেপের দরকার নেই।"], buttonText: "নতুন পাসওয়ার্ড সেট করুন", buttonUrl: url });

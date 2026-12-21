@@ -17,3 +17,6 @@ export { default as ActivityLog } from "@/models/ActivityLog";
 export { default as AuthSession } from "@/models/AuthSession";
 export { default as UploadAsset } from "@/models/UploadAsset";
 export { default as FavoriteProduct } from "@/models/FavoriteProduct";
+export { default as Category } from "@/models/Category";
+export { default as EmailTemplate } from "@/models/EmailTemplate";
+export { default as WebsiteSetting } from "@/models/WebsiteSetting";
