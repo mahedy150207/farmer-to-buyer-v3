@@ -30,6 +30,6 @@ export async function POST(request: NextRequest, { params }: Context) {
   if (!buyerId) return NextResponse.json({ error: "ক্রেতাকে পাওয়া যায়নি।" }, { status: 404 });
   const message = await Message.create({ conversationId: conversation._id, senderId: farmer._id, recipientId: buyerId, body: text });
   await Conversation.updateOne({ _id: conversation._id, participants: farmer._id }, { $set: { lastMessageId: message._id, lastMessageAt: message.createdAt } });
-  await Notification.create({ userId: buyerId, type: "new_message", title: "কৃষকের নতুন বার্তা", body: text.slice(0, 160), link: "/dashboard/messages" });
+  await Notification.create({ userId: buyerId, type: "new_message", title: "কৃষকের নতুন বার্তা", body: text.slice(0, 160), link: "/buyer/dashboard#messages", metadata: { conversationId: String(conversation._id), messageId: String(message._id) } }).catch(() => undefined);
   return NextResponse.json({ success: true, id: String(message._id), createdAt: message.createdAt.toISOString() }, { status: 201 });
 }

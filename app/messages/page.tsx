@@ -1,0 +1,13 @@
+import { Suspense } from "react";
+import { requireRoleOrRedirect } from "@/lib/authorization";
+import CommunicationCenter from "@/components/communication/communication-center";
+
+export const metadata = { title: "বার্তা ও দরদাম | কৃষিবন্ধু", description: "কৃষক ও ক্রেতার ব্যক্তিগত কথোপকথন এবং দর প্রস্তাব।" };
+
+async function CommunicationData({ searchParams }: { searchParams: Promise<{ product?: string | string[] }> }) {
+  const user = await requireRoleOrRedirect("buyer", "farmer", "admin"); const query = await searchParams;
+  return <CommunicationCenter user={{ id: user.id, name: user.name, role: user.role }} productId={typeof query.product === "string" ? query.product : ""} />;
+}
+export default function MessagesPage({ searchParams }: { searchParams: Promise<{ product?: string | string[] }> }) {
+  return <Suspense fallback={<main className="communication-loading">বার্তা লোড হচ্ছে…</main>}><CommunicationData searchParams={searchParams} /></Suspense>;
+}
