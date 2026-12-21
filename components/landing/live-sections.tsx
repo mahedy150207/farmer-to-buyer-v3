@@ -1,0 +1,54 @@
+import { getFeaturedFarmers, getFeaturedProducts, getMarketplaceStats, getTodayMarketPrices } from "@/services/landing-data";
+
+const number = (value: number) => new Intl.NumberFormat("bn-BD").format(value);
+const money = (value: number) => `৳${number(value)}`;
+
+function EmptyState({ available, label }: { available: boolean; label: string }) {
+  return <div className="empty-state"><span aria-hidden="true">{available ? "🌱" : "⌁"}</span><p>{available ? `${label} এখনও যোগ করা হয়নি।` : "তথ্য আনতে সাময়িক সমস্যা হয়েছে। কিছুক্ষণ পর আবার দেখুন।"}</p></div>;
+}
+
+export async function FeaturedProducts() {
+  const { available, items } = await getFeaturedProducts();
+  const fallback: Record<string, string> = { সবজি: "/images/products/cauliflower.jpg", শাকসবজি: "/images/products/cauliflower.jpg", ফল: "/images/categories/fruit.jpg", মাছ: "/images/products/fish.jpg", মাংস: "/images/products/beef.jpg", দুগ্ধ: "/images/categories/dairy.jpg", মসলা: "/images/products/chilli.jpg" };
+  return <div className="product-grid">
+    {items.length ? items.map((product) => {
+      const image = product.image || fallback[product.category] || "";
+      return <article className="product-card" key={product.id}>
+        <div className="product-image">{image ? <img src={image} alt={product.name} loading="lazy" /> : <div className="no-image">🌾<span>ছবি যোগ করা হয়নি</span></div>}<span className="product-badge">তাজা ফসল</span></div>
+        <div className="product-info"><div className="product-category">{product.category}</div><h3>{product.name}</h3><p className="product-location">⌖ {product.district}{product.upazila ? `, ${product.upazila}` : ""}</p><div className="product-bottom"><strong>{money(product.price)} <small>/ {product.unit}</small></strong><a href="/login" aria-label={`${product.name} কিনতে লগইন করুন`}>দেখুন <span aria-hidden="true">↗</span></a></div></div>
+      </article>;
+    }) : <EmptyState available={available} label="কোনো পণ্য" />}
+  </div>;
+}
+
+export async function FeaturedFarmers() {
+  const { available, items } = await getFeaturedFarmers();
+  return <div className="farmer-grid">
+    {items.length ? items.map((farmer) => <article className="farmer-card" key={farmer.id}>
+      {farmer.image ? <img className="farmer-photo" src={farmer.image} alt={farmer.name} loading="lazy" /> : <div className="farmer-initial" aria-hidden="true">{farmer.name.slice(0, 1)}</div>}
+      <div className="farmer-details"><span className="verified-pill"><span aria-hidden="true">✓</span> যাচাইকৃত কৃষক</span><h3>{farmer.name}</h3><p>{farmer.farmName}</p><div className="farmer-meta"><span>⌖ {farmer.district}</span>{farmer.experience ? <span>{number(farmer.experience)} বছরের অভিজ্ঞতা</span> : null}</div></div>
+    </article>) : <EmptyState available={available} label="যাচাইকৃত কৃষক" />}
+  </div>;
+}
+
+export async function TodayMarketPrices() {
+  const { available, items } = await getTodayMarketPrices();
+  return <div className="price-panel">
+    <div className="price-panel-heading"><div><span className="eyebrow eyebrow-light">আজকের বাজার</span><h3>কৃষিপণ্যের ন্যায্য দর</h3><p>সারাদেশের বাজার থেকে হালনাগাদ তথ্য</p></div><span className="live-dot">সর্বশেষ দর</span></div>
+    {items.length ? <div className="price-table-wrap"><table className="price-table"><thead><tr><th>পণ্য</th><th>এলাকা</th><th>সর্বনিম্ন</th><th>গড় দর</th><th>সর্বোচ্চ</th></tr></thead><tbody>{items.map((item) => <tr key={`${item.productName}-${item.district}`}><td><strong>{item.productName}</strong><small>প্রতি {item.unit}</small></td><td>{item.district}</td><td>{money(item.minPrice)}</td><td className="average-price">{money(item.averagePrice)}</td><td>{money(item.maxPrice)}</td></tr>)}</tbody></table></div> : <EmptyState available={available} label="আজকের বাজারদর" />}
+    <p className="price-note">দাম পণ্য ও এলাকার ভিত্তিতে পরিবর্তিত হতে পারে।</p>
+  </div>;
+}
+
+export async function MarketplaceStats() {
+  const stats = await getMarketplaceStats();
+  return <div className="stats-grid">
+    <div><span>{number(stats.products)}+</span><p>বাজারে ফসল</p></div>
+    <div><span>{number(stats.farmers)}+</span><p>যাচাইকৃত কৃষক</p></div>
+    <div><span>{number(stats.orders)}+</span><p>সম্পন্ন অর্ডার</p></div>
+    <div><span>{number(stats.districts)}+</span><p>জেলায় কার্যক্রম</p></div>
+    {!stats.available && <p className="stats-note">সরাসরি ডেটাবেসের তথ্য দেখাতে সংযোগ প্রয়োজন।</p>}
+  </div>;
+}
+
+export function DataSectionFallback() { return <div className="data-loading" aria-label="তথ্য লোড হচ্ছে"><span /><span /><span /></div>; }

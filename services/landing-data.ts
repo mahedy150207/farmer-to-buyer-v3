@@ -1,0 +1,58 @@
+import { connectToDatabase } from "@/lib/mongodb";
+import Product from "@/models/Product";
+import FarmerProfile from "@/models/FarmerProfile";
+import MarketPrice from "@/models/MarketPrice";
+import Order from "@/models/Order";
+
+export async function getFeaturedProducts() {
+  try {
+    await connectToDatabase();
+    const rows = await Product.find({ status: "active", availableQuantity: { $gt: 0 } }).sort({ createdAt: -1 }).limit(4).select("name slug category description imageAssets images price unit district upazila availableQuantity").lean();
+    return { available: true, items: rows.map((item) => ({ id: String(item._id), name: item.name, slug: item.slug, category: item.category, description: item.description, image: item.imageAssets?.[0]?.optimizedUrl || item.images?.[0] || "", price: item.price, unit: item.unit, district: item.district, upazila: item.upazila, availableQuantity: item.availableQuantity })) };
+  } catch { return { available: false, items: [] as Array<{ id: string; name: string; slug: string; category: string; description: string; image: string; price: number; unit: string; district: string; upazila: string; availableQuantity: number }> }; }
+}
+
+export async function getFeaturedFarmers() {
+  try {
+    await connectToDatabase();
+    const rows = await FarmerProfile.find({ verificationStatus: "verified" }).sort({ createdAt: -1 }).limit(4).populate("userId", "name profileImage").lean();
+    return { available: true, items: rows.filter((item) => item.userId && typeof item.userId === "object").map((item) => {
+      const user = item.userId as unknown as { _id: unknown; name?: string; profileImage?: string };
+      return { id: String(user._id), name: user.name ?? "", image: user.profileImage ?? "", farmName: item.farmName, district: item.district, upazila: item.upazila, experience: item.farmingExperience };
+    }) };
+  } catch { return { available: false, items: [] as Array<{ id: string; name: string; image: string; farmName: string; district: string; upazila: string; experience: number }> }; }
+}
+
+function bangladeshDayStart() {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? "00";
+  return new Date(`${get("year")}-${get("month")}-${get("day")}T00:00:00+06:00`);
+}
+
+export async function getTodayMarketPrices() {
+  try {
+    await connectToDatabase();
+    const dayStart = bangladeshDayStart();
+    const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
+    const rows = await MarketPrice.aggregate<{ productName: string; unit: string; minPrice: number; maxPrice: number; averagePrice: number; district: string; recordedAt: Date }>([
+      { $match: { recordedAt: { $gte: dayStart, $lt: dayEnd } } },
+      { $sort: { recordedAt: -1 } },
+      { $group: { _id: { productName: "$productName", district: "$district" }, productName: { $first: "$productName" }, unit: { $first: "$unit" }, minPrice: { $first: "$minPrice" }, maxPrice: { $first: "$maxPrice" }, averagePrice: { $first: "$averagePrice" }, district: { $first: "$district" }, recordedAt: { $first: "$recordedAt" } } },
+      { $sort: { productName: 1 } }, { $limit: 6 },
+    ]);
+    return { available: true, items: rows.map(({ productName, unit, minPrice, maxPrice, averagePrice, district, recordedAt }) => ({ productName, unit, minPrice, maxPrice, averagePrice, district, recordedAt: recordedAt.toISOString() })) };
+  } catch { return { available: false, items: [] as Array<{ productName: string; unit: string; minPrice: number; maxPrice: number; averagePrice: number; district: string; recordedAt: string }> }; }
+}
+
+export async function getMarketplaceStats() {
+  try {
+    await connectToDatabase();
+    const [products, farmers, orders, districts] = await Promise.all([
+      Product.countDocuments({ status: "active", availableQuantity: { $gt: 0 } }),
+      FarmerProfile.countDocuments({ verificationStatus: "verified" }),
+      Order.countDocuments({ status: "delivered" }),
+      Product.distinct("district", { status: "active" }),
+    ]);
+    return { available: true, products, farmers, orders, districts: districts.length };
+  } catch { return { available: false, products: 0, farmers: 0, orders: 0, districts: 0 }; }
+}

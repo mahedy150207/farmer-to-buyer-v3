@@ -1,0 +1,9 @@
+import { notFound } from "next/navigation";
+import RegisterForm from "@/components/auth/register-form";
+
+export default async function RegisterPage({ params }: { params: Promise<{ role: string }> }) {
+  const { role } = await params;
+  if (role !== "farmer" && role !== "buyer") notFound();
+  const isFarmer = role === "farmer";
+  return <main className="auth-page"><section className="auth-card"><a className="brand" href="/" aria-label="কৃষিবন্ধু হোম"><img src="/images/logo.png" alt="" /><span><strong>কৃষিবন্ধু</strong><small>খেত থেকে ঘরে</small></span></a><h1>{isFarmer ? "কৃষক হিসেবে যুক্ত হোন" : "ক্রেতা হিসেবে যুক্ত হোন"}</h1><p>শুরু করতে আপনার তথ্য দিন।</p><RegisterForm role={role} /><div className="auth-links"><a href="/login">আগে থেকেই অ্যাকাউন্ট আছে? লগইন</a><a href="/">হোম</a></div></section></main>;
+}

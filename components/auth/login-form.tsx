@@ -1,0 +1,25 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+
+export default function LoginForm() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setError("");
+    const form = new FormData(event.currentTarget);
+    try {
+      const response = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: form.get("email"), password: form.get("password") }) });
+      const result = await response.json();
+      if (!response.ok) throw new Error("ইমেইল ও পাসওয়ার্ড যাচাই করুন। ইমেইল নিশ্চিত না হলে আগে তা যাচাই করুন।");
+      window.location.assign("/");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "লগইন করা যায়নি।"); }
+    finally { setBusy(false); }
+  }
+  return <form className="auth-form" onSubmit={submit}>
+    <label>ইমেইল ঠিকানা<input name="email" type="email" required autoComplete="email" maxLength={254} /></label>
+    <label>পাসওয়ার্ড<input name="password" type="password" required autoComplete="current-password" maxLength={72} /></label>
+    {error && <p className="auth-message" role="alert">{error}</p>}
+    <button className="button button-green" disabled={busy}>{busy ? "প্রবেশ করা হচ্ছে…" : "লগইন করুন"}</button>
+  </form>;
+}
