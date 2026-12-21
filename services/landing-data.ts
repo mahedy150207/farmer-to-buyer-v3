@@ -34,14 +34,14 @@ export async function getTodayMarketPrices() {
     await connectToDatabase();
     const dayStart = bangladeshDayStart();
     const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
-    const rows = await MarketPrice.aggregate<{ productName: string; unit: string; minPrice: number; maxPrice: number; averagePrice: number; district: string; recordedAt: Date }>([
-      { $match: { recordedAt: { $gte: dayStart, $lt: dayEnd } } },
+    const rows = await MarketPrice.aggregate<{ productName: string; unit: string; minPrice: number; maxPrice: number; averagePrice: number; district: string; upazila: string; source: string; recordedAt: Date }>([
+      { $match: { recordedAt: { $gte: dayStart, $lt: dayEnd }, source: { $type: "string", $ne: "" } } },
       { $sort: { recordedAt: -1 } },
-      { $group: { _id: { productName: "$productName", district: "$district" }, productName: { $first: "$productName" }, unit: { $first: "$unit" }, minPrice: { $first: "$minPrice" }, maxPrice: { $first: "$maxPrice" }, averagePrice: { $first: "$averagePrice" }, district: { $first: "$district" }, recordedAt: { $first: "$recordedAt" } } },
+      { $group: { _id: { productName: "$productName", district: "$district", upazila: "$upazila" }, productName: { $first: "$productName" }, unit: { $first: "$unit" }, minPrice: { $first: "$minPrice" }, maxPrice: { $first: "$maxPrice" }, averagePrice: { $first: "$averagePrice" }, district: { $first: "$district" }, upazila: { $first: "$upazila" }, source: { $first: "$source" }, recordedAt: { $first: "$recordedAt" } } },
       { $sort: { productName: 1 } }, { $limit: 6 },
     ]);
-    return { available: true, items: rows.map(({ productName, unit, minPrice, maxPrice, averagePrice, district, recordedAt }) => ({ productName, unit, minPrice, maxPrice, averagePrice, district, recordedAt: recordedAt.toISOString() })) };
-  } catch { return { available: false, items: [] as Array<{ productName: string; unit: string; minPrice: number; maxPrice: number; averagePrice: number; district: string; recordedAt: string }> }; }
+    return { available: true, items: rows.map(({ productName, unit, minPrice, maxPrice, averagePrice, district, upazila, source, recordedAt }) => ({ productName, unit, minPrice, maxPrice, averagePrice, district, upazila, source, recordedAt: recordedAt.toISOString() })) };
+  } catch { return { available: false, items: [] as Array<{ productName: string; unit: string; minPrice: number; maxPrice: number; averagePrice: number; district: string; upazila: string; source: string; recordedAt: string }> }; }
 }
 
 export async function getMarketplaceStats() {

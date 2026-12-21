@@ -15,10 +15,10 @@ async function request(url: string, method = "GET", body?: unknown) {
   return result;
 }
 
-export default function CommunicationCenter({ user, productId = "" }: { user: User; productId?: string }) {
+export default function CommunicationCenter({ user, productId = "", conversationId = "" }: { user: User; productId?: string; conversationId?: string }) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [inboxReady, setInboxReady] = useState(false);
-  const [activeId, setActiveId] = useState("");
+  const [activeId, setActiveId] = useState(conversationId);
   const [messages, setMessages] = useState<MessageItem[]>([]);
   const [text, setText] = useState("");
   const [offerMode, setOfferMode] = useState(false);
