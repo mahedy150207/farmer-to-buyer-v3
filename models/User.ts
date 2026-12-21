@@ -8,7 +8,7 @@ const schema = new Schema({
   // Persist only a password hash; callers hash plaintext before model creation.
   passwordHash: { type: String, required: true, select: false, minlength: 20 },
   role: { type: String, enum: USER_ROLES, default: "buyer", required: true, index: true },
-  phone: { type: String, trim: true, maxlength: 32 }, profileImage: { type: String, trim: true, maxlength: 2048 },
+  phone: { type: String, trim: true, maxlength: 32 }, profileImage: { type: String, trim: true, maxlength: 2048 }, profileImagePublicId: { type: String, trim: true, maxlength: 512 }, profileImageAssetId: { type: Schema.Types.ObjectId, ref: "UploadAsset" },
   address: { type: String, trim: true, maxlength: 500 }, district: { type: String, trim: true, maxlength: 100 }, upazila: { type: String, trim: true, maxlength: 100 },
   location: { district: String, upazila: String, address: String },
   accountStatus: { type: String, enum: ["active", "suspended", "pending", "deactivated"], default: "active", index: true },
