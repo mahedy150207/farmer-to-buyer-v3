@@ -1,0 +1,36 @@
+import { NextResponse } from "next/server";
+import { accessCookieOptions, refreshCookieOptions, SESSION_COOKIE, REFRESH_COOKIE } from "@/lib/auth-token";
+import { parseRegistration, readJson } from "@/lib/auth-validation";
+import { hasConfiguredEmailDelivery, registerUser } from "@/services/auth-service";
+import type { UserRole } from "@/utils/auth";
+
+export async function registerRoute(request: Request, role: Extract<UserRole, "farmer" | "buyer">) {
+  const input = parseRegistration(await readJson(request));
+  if (!input) return NextResponse.json({ error: "Provide a valid name and email, and a password of 12–72 characters (at most 72 UTF-8 bytes)." }, { status: 400 });
+  if (!await hasConfiguredEmailDelivery()) return NextResponse.json({ error: "Email verification is temporarily unavailable." }, { status: 503 });
+  try {
+    const { user, verificationEmailSent } = await registerUser({ ...input, role });
+    return NextResponse.json({
+      message: verificationEmailSent ? "Check your email to verify your account." : "Your account was created. Request a new verification email to continue.",
+      verificationEmailSent,
+      user: { id: user.id, name: user.name, email: user.email, role: user.role, isEmailVerified: false },
+    }, { status: 201 });
+  } catch (error) {
+    if (error instanceof Error && error.message === "EMAIL_IN_USE") return NextResponse.json({ error: "An account with this email already exists." }, { status: 409 });
+    throw error;
+  }
+}
+
+export function setAuthCookies(response: NextResponse, session: { accessToken: string; refreshToken: string }) {
+  response.headers.set("Cache-Control", "no-store");
+  response.cookies.set(SESSION_COOKIE, session.accessToken, accessCookieOptions);
+  response.cookies.set(REFRESH_COOKIE, session.refreshToken, refreshCookieOptions);
+  return response;
+}
+
+export function clearAuthResponse(response: NextResponse) {
+  response.headers.set("Cache-Control", "no-store");
+  response.cookies.set(SESSION_COOKIE, "", { ...accessCookieOptions, maxAge: 0 });
+  response.cookies.set(REFRESH_COOKIE, "", { ...refreshCookieOptions, maxAge: 0 });
+  return response;
+}

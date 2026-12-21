@@ -1,1 +1,40 @@
-import jwt,{type JwtPayload}from"jsonwebtoken";import{env}from"@/lib/env";import{isUserRole,type UserRole}from"@/utils/auth";export const SESSION_COOKIE="ftb_session";const TTL=604800;export type SessionClaims=JwtPayload&{sub:string;role:UserRole};export function signSession(userId:string,role:UserRole){return jwt.sign({role},env.jwtSecret,{subject:userId,expiresIn:TTL,issuer:"farmer-to-buyer"})}export function verifySession(token:string):SessionClaims|null{try{const p=jwt.verify(token,env.jwtSecret,{issuer:"farmer-to-buyer"});if(typeof p==="string"||!p.sub||!isUserRole(p.role))return null;return p as SessionClaims}catch{return null}}export const sessionCookieOptions={httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"lax" as const,path:"/",maxAge:TTL};
+import jwt, { type JwtPayload } from "jsonwebtoken";
+import { env } from "@/lib/env";
+import { isUserRole, type UserRole } from "@/utils/auth";
+
+export const SESSION_COOKIE = "ftb_session";
+export const REFRESH_COOKIE = "ftb_refresh";
+export const ACCESS_TTL_SECONDS = 15 * 60;
+export const REFRESH_TTL_SECONDS = 30 * 24 * 60 * 60;
+const ISSUER = "farmer-to-buyer";
+const AUDIENCE = "farmer-to-buyer-web";
+
+export type SessionClaims = JwtPayload & { sub: string; sid: string; role: UserRole };
+
+export function signAccessToken(userId: string, sessionId: string, role: UserRole): string {
+  return jwt.sign({ role }, env.jwtSecret, {
+    subject: userId, jwtid: sessionId, expiresIn: ACCESS_TTL_SECONDS,
+    issuer: ISSUER, audience: AUDIENCE, algorithm: "HS256",
+  });
+}
+
+export function verifyAccessToken(token: string): SessionClaims | null {
+  try {
+    const payload = jwt.verify(token, env.jwtSecret, {
+      issuer: ISSUER, audience: AUDIENCE, algorithms: ["HS256"],
+    });
+    if (typeof payload === "string" || !payload.sub || !payload.jti || !isUserRole(payload.role)) return null;
+    return { ...payload, sub: payload.sub, sid: payload.jti, role: payload.role } as SessionClaims;
+  } catch { return null; }
+}
+
+export const accessCookieOptions = {
+  httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax" as const,
+  path: "/", maxAge: ACCESS_TTL_SECONDS,
+};
+export const refreshCookieOptions = {
+  httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict" as const,
+  path: "/api/auth", maxAge: REFRESH_TTL_SECONDS,
+};
+export const clearAccessCookieOptions = { ...accessCookieOptions, maxAge: 0 };
+export const clearRefreshCookieOptions = { ...refreshCookieOptions, maxAge: 0 };

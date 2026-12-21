@@ -1,3 +1,13 @@
-import{NextResponse,type NextRequest}from"next/server";// Presence check only; verify JWT and role in handlers/actions.
-export function proxy(request:NextRequest){if(!request.cookies.has("ftb_session")){const login=new URL("/login",request.url);login.searchParams.set("next",request.nextUrl.pathname);return NextResponse.redirect(login)}return NextResponse.next()}
-export const config={matcher:["/dashboard/:path*"]}
+import { NextResponse, type NextRequest } from "next/server";
+import { SESSION_COOKIE, verifyAccessToken } from "@/lib/auth-token";
+
+// Optimistic page redirect only. Data and role authorization must use lib/authorization server-side.
+export function proxy(request: NextRequest) {
+  const token = request.cookies.get(SESSION_COOKIE)?.value;
+  if (token && verifyAccessToken(token)) return NextResponse.next();
+  const login = new URL("/login", request.url);
+  login.searchParams.set("next", request.nextUrl.pathname);
+  return NextResponse.redirect(login);
+}
+
+export const config = { matcher: ["/dashboard/:path*"] };

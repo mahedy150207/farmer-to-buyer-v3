@@ -14,3 +14,4 @@ export { default as EmailVerificationToken } from "@/models/EmailVerificationTok
 export { default as EmailConfig } from "@/models/EmailConfig";
 export { default as ContactRequest } from "@/models/ContactRequest";
 export { default as ActivityLog } from "@/models/ActivityLog";
+export { default as AuthSession } from "@/models/AuthSession";

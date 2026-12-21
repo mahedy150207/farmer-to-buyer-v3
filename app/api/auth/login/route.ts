@@ -1,15 +1,15 @@
 import { NextResponse } from "next/server";
-import { authenticateUser } from "@/services/auth-service";
-import { signSession, SESSION_COOKIE, sessionCookieOptions } from "@/lib/auth-token";
+import { parseLogin, readJson } from "@/lib/auth-validation";
+import { authenticateUser, createAuthSession } from "@/services/auth-service";
+import { setAuthCookies } from "@/services/auth-http";
+import { isSameOriginRequest } from "@/lib/csrf";
 export const runtime = "nodejs";
 export async function POST(request: Request) {
-  let body: unknown; try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid JSON" }, { status: 400 }); }
-  if (!body || typeof body !== "object") return NextResponse.json({ error: "Invalid request" }, { status: 400 });
-  const input = body as Record<string, unknown>;
-  if (typeof input.email !== "string" || typeof input.password !== "string" || input.password.length > 128) return NextResponse.json({ error: "Invalid email or password." }, { status: 400 });
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Cross-origin request rejected." }, { status: 403 });
+  const input = parseLogin(await readJson(request));
+  if (!input) return NextResponse.json({ error: "Invalid email or password." }, { status: 400 });
   const user = await authenticateUser(input.email, input.password);
-  if (!user) return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
-  const response = NextResponse.json({ user: { id: user.id, name: user.name, email: user.email, role: user.role } });
-  response.cookies.set(SESSION_COOKIE, signSession(user.id, user.role), sessionCookieOptions);
-  return response;
+  if (!user) return NextResponse.json({ error: "Invalid email or password, or the account is not active and verified." }, { status: 401 });
+  const session = await createAuthSession(user.id, user.role, request.headers.get("user-agent") ?? undefined);
+  return setAuthCookies(NextResponse.json({ user: { id: user.id, name: user.name, email: user.email, role: user.role }, expiresIn: session.expiresIn }), session);
 }
