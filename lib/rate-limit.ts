@@ -23,11 +23,11 @@ export async function checkRateLimit(request: Request, scope: string, limit: num
     } }];
   let doc: { count: number; expiresAt: Date } | null;
   try {
-    doc = await RateLimit.findOneAndUpdate({ key }, update, { upsert: true, new: true, timestamps: false }).lean();
+    doc = await RateLimit.findOneAndUpdate({ key }, update, { upsert: true, new: true, timestamps: false, updatePipeline: true }).lean();
   } catch (error) {
     if (!(error && typeof error === "object" && "code" in error && error.code === 11000)) throw error;
     // Concurrent first requests may race to insert the unique key. The winner owns the window.
-    doc = await RateLimit.findOneAndUpdate({ key }, update, { new: true, timestamps: false }).lean();
+    doc = await RateLimit.findOneAndUpdate({ key }, update, { new: true, timestamps: false, updatePipeline: true }).lean();
   }
   if (!doc || doc.count <= limit) return { allowed: true };
   return { allowed: false, retryAfterSeconds: Math.max(1, Math.ceil((doc.expiresAt.getTime() - now.getTime()) / 1000)) };
