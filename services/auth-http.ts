@@ -11,7 +11,7 @@ export async function registerRoute(request: Request, role: Extract<UserRole, "f
   const rate = await checkRateLimit(request, `register:${role}`, 8, 60 * 60 * 1000);
   if (!rate.allowed) return rateLimitResponse(rate.retryAfterSeconds, "Too many registration attempts. Try again later.");
   const input = parseRegistration(await readJson(request));
-  if (!input) return NextResponse.json({ error: "Provide a valid name and email, and a password of 12–72 characters (at most 72 UTF-8 bytes)." }, { status: 400 });
+  if (!input) return NextResponse.json({ error: "Provide a valid name and email, and a password of 6–20 characters." }, { status: 400 });
   try {
     const { user, verificationEmailSent } = await registerUser({ ...input, role });
     return NextResponse.json({

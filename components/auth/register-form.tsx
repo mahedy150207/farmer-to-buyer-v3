@@ -132,8 +132,8 @@ export default function RegisterForm({ role }: { role: "farmer" | "buyer" }) {
     <form className="auth-form" onSubmit={submit}>
       <label>আপনার নাম<input name="name" required minLength={2} maxLength={100} autoComplete="name" /></label>
       <label>ইমেইল ঠিকানা<input name="email" type="email" required maxLength={254} autoComplete="email" /></label>
-      <label>পাসওয়ার্ড<input name="password" type="password" required minLength={12} maxLength={72} autoComplete="new-password" /><small>কমপক্ষে ১২ অক্ষর; সর্বোচ্চ ৭২ বাইট।</small></label>
-      <label>পাসওয়ার্ড নিশ্চিত করুন<input name="confirmPassword" type="password" required minLength={12} maxLength={72} autoComplete="new-password" /></label>
+      <label>পাসওয়ার্ড<input name="password" type="password" required minLength={6} maxLength={20} autoComplete="new-password" /><small>কমপক্ষে ৬ অক্ষর; সর্বোচ্চ ২০ অক্ষর।</small></label>
+      <label>পাসওয়ার্ড নিশ্চিত করুন<input name="confirmPassword" type="password" required minLength={6} maxLength={20} autoComplete="new-password" /></label>
       {errorMessage && <p className="auth-message" role="alert">{errorMessage}</p>}
       <button className="button button-green" disabled={isSubmitting}>{isSubmitting ? "রেজিস্ট্রেশন হচ্ছে..." : "অ্যাকাউন্ট তৈরি করুন"}</button>
     </form>

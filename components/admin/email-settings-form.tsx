@@ -2,8 +2,8 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 
-type Config = { source: "database" | "environment" | "none"; host: string; port: number; username: string; fromEmail: string; fromName: string; secure: boolean; enabled: boolean; hasPassword: boolean };
-const empty: Config = { source: "none", host: "", port: 587, username: "", fromEmail: "", fromName: "কৃষি সরাসরি", secure: false, enabled: false, hasPassword: false };
+type Config = { source: "database" | "environment" | "none"; host: string; port: number; fromEmail: string; fromName: string; secure: boolean; enabled: boolean; hasPassword: boolean };
+const empty: Config = { source: "none", host: "", port: 587, fromEmail: "", fromName: "কৃষি সরাসরি", secure: false, enabled: false, hasPassword: false };
 
 export default function EmailSettingsForm() {
   const [config, setConfig] = useState<Config>(empty);
@@ -69,7 +69,6 @@ export default function EmailSettingsForm() {
     <div className="grid gap-4 sm:grid-cols-2">
       <label className="text-sm font-medium">SMTP host<input required maxLength={255} className={field} value={config.host} onChange={(e) => update("host", e.target.value)} /></label>
       <label className="text-sm font-medium">SMTP port<input required type="number" min={1} max={65535} className={field} value={config.port} onChange={(e) => update("port", Number(e.target.value))} /></label>
-      <label className="text-sm font-medium">SMTP username<input required maxLength={255} className={field} value={config.username} onChange={(e) => update("username", e.target.value)} /></label>
       <label className="text-sm font-medium">SMTP password<input type="password" autoComplete="new-password" maxLength={1024} className={field} value={password} onChange={(e) => setPassword(e.target.value)} placeholder={config.hasPassword ? "সংরক্ষিত পাসওয়ার্ড অপরিবর্তিত রাখতে খালি রাখুন" : "SMTP password"} /></label>
       <label className="text-sm font-medium">প্রেরকের ইমেইল<input required type="email" maxLength={254} className={field} value={config.fromEmail} onChange={(e) => update("fromEmail", e.target.value)} /></label>
       <label className="text-sm font-medium">প্রেরকের নাম<input required maxLength={160} className={field} value={config.fromName} onChange={(e) => update("fromName", e.target.value)} /></label>

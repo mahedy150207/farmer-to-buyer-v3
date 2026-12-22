@@ -58,8 +58,8 @@ function promptHidden(label) {
 
 function validatePassword(password) {
   const errors = [];
-  if (password.length < 12) errors.push("at least 12 characters");
-  if (Buffer.byteLength(password, "utf8") > 72) errors.push("at most 72 UTF-8 bytes (bcrypt limit)");
+  if (password.length < 6) errors.push("at least 6 characters");
+  if (password.length > 20) errors.push("at most 20 characters");
   if (!/[a-z]/.test(password)) errors.push("a lowercase letter");
   if (!/[A-Z]/.test(password)) errors.push("an uppercase letter");
   if (!/[0-9]/.test(password)) errors.push("a number");

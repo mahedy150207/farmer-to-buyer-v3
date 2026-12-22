@@ -15,7 +15,7 @@ export function parseRegistration(value: unknown): RegisterInput | null {
   const email = input.email.trim().toLowerCase();
   const password = input.password;
   if (name.length < 2 || name.length > 100 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return null;
-  if (password.length < 12 || password.length > 72 || Buffer.byteLength(password, "utf8") > 72) return null;
+  if (password.length < 6 || password.length > 20) return null;
   if ("confirmPassword" in input && (typeof input.confirmPassword !== "string" || input.confirmPassword !== password)) return null;
   return { name, email, password };
 }
@@ -24,7 +24,7 @@ export function parseLogin(value: unknown): { email: string; password: string } 
   const input = record(value);
   if (!input || typeof input.email !== "string" || typeof input.password !== "string") return null;
   const email = input.email.trim().toLowerCase();
-  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || input.password.length < 1 || input.password.length > 72 || Buffer.byteLength(input.password, "utf8") > 72) return null;
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || input.password.length < 1 || input.password.length > 20) return null;
   return { email, password: input.password };
 }
 

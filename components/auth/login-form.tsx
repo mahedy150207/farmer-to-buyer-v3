@@ -18,7 +18,7 @@ export default function LoginForm({ nextPath = "/" }: { nextPath?: string }) {
   }
   return <form className="auth-form" onSubmit={submit}>
     <label>ইমেইল ঠিকানা<input name="email" type="email" required autoComplete="email" maxLength={254} /></label>
-    <label>পাসওয়ার্ড<input name="password" type="password" required autoComplete="current-password" maxLength={72} /></label>
+    <label>পাসওয়ার্ড<input name="password" type="password" required autoComplete="current-password" maxLength={20} /></label>
     {error && <p className="auth-message" role="alert">{error}</p>}
     <button className="button button-green" disabled={busy}>{busy ? "প্রবেশ করা হচ্ছে…" : "লগইন করুন"}</button>
   </form>;

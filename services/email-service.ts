@@ -15,7 +15,7 @@ async function getTransport() {
   const client = nodemailer.createTransport({
     host: settings.host, port: settings.port, secure: settings.secure,
     connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 20_000,
-    auth: { user: settings.username, pass: settings.password },
+    auth: { user: settings.fromEmail, pass: settings.password },
   });
   transport = { fingerprint, client };
   return { client, settings };
@@ -27,7 +27,7 @@ export async function isEmailDeliveryConfigured() {
 
 export async function verifySmtpConfiguration(settings?: SmtpSettings) {
   if (settings) {
-    const client = nodemailer.createTransport({ host: settings.host, port: settings.port, secure: settings.secure, connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 20_000, auth: { user: settings.username, pass: settings.password } });
+    const client = nodemailer.createTransport({ host: settings.host, port: settings.port, secure: settings.secure, connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 20_000, auth: { user: settings.fromEmail, pass: settings.password } });
     await client.verify();
     return;
   }
@@ -39,7 +39,7 @@ export function getSafeSmtpError(error: unknown): string {
   if (!(error instanceof Error)) return "SMTP যাচাই বা ইমেইল পাঠানো ব্যর্থ হয়েছে।";
   const code = "code" in error && typeof error.code === "string" ? error.code : "";
   if (code === "EAUTH" || /authentication|auth failed|535|invalid login/i.test(error.message)) {
-    return "SMTP প্রমাণীকরণ ব্যর্থ হয়েছে। Username বা App Password/সিক্রেট যাচাই করুন।";
+    return "SMTP প্রমাণীকরণ ব্যর্থ হয়েছে। প্রেরকের ইমেইল এবং App Password/সিক্রেট যাচাই করুন।";
   }
   if (code === "ETIMEDOUT" || /timeout|timed out/i.test(error.message)) {
     return "SMTP সার্ভারের সাথে সংযোগের সময় শেষ হয়েছে। Host, port বা নেটওয়ার্ক সেটিংস যাচাই করুন।";
