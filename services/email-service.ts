@@ -35,6 +35,24 @@ export async function verifySmtpConfiguration(settings?: SmtpSettings) {
   await client.verify();
 }
 
+export function getSafeSmtpError(error: unknown): string {
+  if (!(error instanceof Error)) return "SMTP যাচাই বা ইমেইল পাঠানো ব্যর্থ হয়েছে।";
+  const code = "code" in error && typeof error.code === "string" ? error.code : "";
+  if (code === "EAUTH" || /authentication|auth failed|535|invalid login/i.test(error.message)) {
+    return "SMTP প্রমাণীকরণ ব্যর্থ হয়েছে। Username বা App Password/সিক্রেট যাচাই করুন।";
+  }
+  if (code === "ETIMEDOUT" || /timeout|timed out/i.test(error.message)) {
+    return "SMTP সার্ভারের সাথে সংযোগের সময় শেষ হয়েছে। Host, port বা নেটওয়ার্ক সেটিংস যাচাই করুন।";
+  }
+  if (code === "ECONNECTION" || code === "ENOTFOUND" || /connection refused|connection.*failed|name.*resolved/i.test(error.message)) {
+    return "SMTP সার্ভারে সংযোগ করা যায়নি। Host এবং port যাচাই করুন।";
+  }
+  if (/certificate|tls|ssl/i.test(error.message)) {
+    return "SMTP TLS/SSL সংযোগে সমস্যা হয়েছে। Secure connection এবং port সেটিংস যাচাই করুন।";
+  }
+  return "SMTP যাচাই বা ইমেইল পাঠানো ব্যর্থ হয়েছে। সার্ভার লগে নিরাপদ ত্রুটি কিউ ব্যবহার করুন।";
+}
+
 async function send(to: string, subject: string, content: templates.EmailContent, templateKey?: string, variables: Record<string, string> = {}) {
   if (templateKey) {
     try {

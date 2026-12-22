@@ -23,6 +23,13 @@ export default function RegisterForm({ role }: { role: "farmer" | "buyer" }) {
 
     const form = event.currentTarget;
     const formData = new FormData(form);
+    const password = String(formData.get("password") ?? "");
+    const confirmPassword = String(formData.get("confirmPassword") ?? "");
+    if (password !== confirmPassword) {
+      setErrorMessage("পাসওয়ার্ড ও নিশ্চিত পাসওয়ার্ড মিলছে না।");
+      setIsSubmitting(false);
+      return;
+    }
     try {
       const response = await fetch(`/api/auth/register/${role}`, {
         method: "POST",
@@ -31,6 +38,7 @@ export default function RegisterForm({ role }: { role: "farmer" | "buyer" }) {
           name: formData.get("name"),
           email: formData.get("email"),
           password: formData.get("password"),
+          confirmPassword,
         }),
       });
 
@@ -125,6 +133,7 @@ export default function RegisterForm({ role }: { role: "farmer" | "buyer" }) {
       <label>আপনার নাম<input name="name" required minLength={2} maxLength={100} autoComplete="name" /></label>
       <label>ইমেইল ঠিকানা<input name="email" type="email" required maxLength={254} autoComplete="email" /></label>
       <label>পাসওয়ার্ড<input name="password" type="password" required minLength={12} maxLength={72} autoComplete="new-password" /><small>কমপক্ষে ১২ অক্ষর; সর্বোচ্চ ৭২ বাইট।</small></label>
+      <label>পাসওয়ার্ড নিশ্চিত করুন<input name="confirmPassword" type="password" required minLength={12} maxLength={72} autoComplete="new-password" /></label>
       {errorMessage && <p className="auth-message" role="alert">{errorMessage}</p>}
       <button className="button button-green" disabled={isSubmitting}>{isSubmitting ? "রেজিস্ট্রেশন হচ্ছে..." : "অ্যাকাউন্ট তৈরি করুন"}</button>
     </form>

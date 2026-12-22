@@ -7,7 +7,7 @@ async function VerifyEmailContent({ searchParams }: { searchParams: VerifyEmailS
   const { token } = await searchParams;
   return (
     <main className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center gap-5 px-6 text-center">
-      <h1 className="text-2xl font-semibold">Verify your email</h1>
+      <h1 className="text-2xl font-semibold">ইমেইল যাচাই</h1>
       <VerifyEmailForm token={typeof token === "string" ? token : ""} />
     </main>
   );

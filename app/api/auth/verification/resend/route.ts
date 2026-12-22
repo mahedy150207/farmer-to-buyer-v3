@@ -12,5 +12,5 @@ export async function POST(request: Request) {
   if (!await hasConfiguredEmailDelivery()) return NextResponse.json({ error: "Email verification is temporarily unavailable." }, { status: 503 });
   try { await resendVerificationEmail(email); }
   catch { return NextResponse.json({ error: "Unable to send the verification email right now." }, { status: 503 }); }
-  return NextResponse.json({ message: "If the account needs verification, a new email has been sent." });
+  return NextResponse.json({ message: "আপনার ইমেইলে পুনরায় ভেরিফিকেশন লিংক পাঠানো হয়েছে।" });
 }

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { accessCookieOptions, refreshCookieOptions, SESSION_COOKIE, REFRESH_COOKIE } from "@/lib/auth-token";
 import { parseRegistration, readJson } from "@/lib/auth-validation";
-import { hasConfiguredEmailDelivery, registerUser } from "@/services/auth-service";
+import { registerUser } from "@/services/auth-service";
 import type { UserRole } from "@/utils/auth";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
@@ -12,7 +12,6 @@ export async function registerRoute(request: Request, role: Extract<UserRole, "f
   if (!rate.allowed) return rateLimitResponse(rate.retryAfterSeconds, "Too many registration attempts. Try again later.");
   const input = parseRegistration(await readJson(request));
   if (!input) return NextResponse.json({ error: "Provide a valid name and email, and a password of 12–72 characters (at most 72 UTF-8 bytes)." }, { status: 400 });
-  if (!await hasConfiguredEmailDelivery()) return NextResponse.json({ error: "Email verification is temporarily unavailable." }, { status: 503 });
   try {
     const { user, verificationEmailSent } = await registerUser({ ...input, role });
     return NextResponse.json({

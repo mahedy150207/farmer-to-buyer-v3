@@ -14,7 +14,6 @@ const usableUser = (user: { accountStatus?: string; isActive?: boolean; isEmailV
   user.accountStatus === "active" && user.isActive !== false && user.isEmailVerified === true;
 
 export async function registerUser(input: { name: string; email: string; password: string; role: "farmer" | "buyer" }) {
-  if (!await isEmailDeliveryConfigured()) throw new Error("EMAIL_DELIVERY_UNAVAILABLE");
   await connectToDatabase();
   const email = input.email.trim().toLowerCase();
   const passwordHash = await bcrypt.hash(input.password, 12);
@@ -29,6 +28,10 @@ export async function registerUser(input: { name: string; email: string; passwor
       // Account remains unverified. The resend endpoint can deliver a fresh link.
       console.error("Verification email delivery failed", error instanceof Error ? error.message : "Unknown error");
       verificationEmailSent = false;
+    }
+    if (verificationEmailSent) {
+      try { await sendWelcomeEmail(email, user.name, input.role); }
+      catch (error) { console.error("Welcome email delivery failed", error instanceof Error ? error.message : "Unknown error"); }
     }
     return { user, verificationEmailSent };
   } catch (error) {
@@ -45,24 +48,26 @@ export async function resendVerificationEmail(emailInput: string): Promise<void>
   const sentRecently = await EmailVerificationToken.exists({ userId: user._id, createdAt: { $gt: new Date(Date.now() - 60_000) } });
   if (sentRecently) return;
   const rawToken = makeOpaqueToken();
-  await EmailVerificationToken.deleteMany({ userId: user._id, consumedAt: { $exists: false } });
+  await EmailVerificationToken.deleteMany({ userId: user._id, usedAt: null });
   await EmailVerificationToken.create({ userId: user._id, tokenHash: hashToken(rawToken), expiresAt: new Date(Date.now() + 30 * 60 * 1000) });
-  await sendVerificationEmail(user.email, user.name, rawToken);
+  try {
+    await sendVerificationEmail(user.email, user.name, rawToken);
+  } catch (error) {
+    await EmailVerificationToken.deleteOne({ tokenHash: hashToken(rawToken) });
+    throw error;
+  }
 }
 
 export async function verifyEmail(rawToken: string): Promise<boolean> {
   await connectToDatabase();
   const tokenHash = hashToken(rawToken);
   const token = await EmailVerificationToken.findOneAndUpdate(
-    { tokenHash, consumedAt: { $exists: false }, expiresAt: { $gt: new Date() } },
-    { $set: { consumedAt: new Date() } }, { new: true },
+    { tokenHash, usedAt: null, expiresAt: { $gt: new Date() } },
+    { $set: { usedAt: new Date() } }, { new: true },
   );
   if (!token) return false;
   const user = await User.findOneAndUpdate({ _id: token.userId, accountStatus: "active" }, { $set: { isEmailVerified: true, emailVerifiedAt: new Date() } }, { new: true });
   if (!user) return false;
-  try { await sendWelcomeEmail(user.email, user.name, user.role === "farmer" || user.role === "buyer" ? user.role : undefined); } catch (error) {
-    console.error("Welcome email delivery failed", error instanceof Error ? error.message : "Unknown error");
-  }
   return true;
 }
 
