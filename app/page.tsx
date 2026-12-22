@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import Image from "next/image";
 import SiteNav from "@/components/landing/site-nav";
 import ContactForm from "@/components/landing/contact-form";
+import CurrentYear from "@/components/landing/current-year";
 import { DataSectionFallback, FeaturedFarmers, FeaturedProducts, MarketplaceStats, TodayMarketPrices } from "@/components/landing/live-sections";
 
 const categories = [
@@ -80,6 +81,6 @@ export default function Home() {
 
       <section className="contact-section" id="contact"><div className="page-width contact-layout"><div className="contact-copy"><span className="eyebrow eyebrow-light">কথা বলুন আমাদের সঙ্গে</span><h2>আপনার কথা<br /><em>আমরা শুনছি</em></h2><p>কৃষক, ক্রেতা কিংবা সহযোগী—আপনার প্রশ্ন বা পরামর্শ আমাদের জানান।</p><div className="contact-detail"><span>✉</span><div><small>যোগাযোগের ঠিকানা</small><strong>যোগাযোগ ফর্মে লিখুন</strong></div></div></div><ContactForm /></div></section>
     </main>
-    <footer className="site-footer"><div className="page-width footer-main"><Link className="brand footer-brand" href="#home"><Image src="/images/logo.png" alt="" width={48} height={48} /><span><strong>কৃষিবন্ধু</strong><small>খেত থেকে ঘরে</small></span></Link><p>কৃষক ও ক্রেতাকে যুক্ত করি—তাজা ফসল ও ন্যায্য বাজারের প্রত্যয়ে।</p><nav aria-label="ফুটার নেভিগেশন"><Link href="#products">ফসল বাজার</Link><Link href="#market-prices">বাজারদর</Link><Link href="#farmers">কৃষক</Link><Link href="#about">আমাদের কথা</Link><Link href="/login">লগইন</Link></nav></div><div className="page-width footer-bottom"><span>© {new Date().getFullYear()} কৃষিবন্ধু। সর্বস্বত্ব সংরক্ষিত।</span><Link href="#home">উপরে ফিরুন ↑</Link></div></footer>
+    <footer className="site-footer"><div className="page-width footer-main"><Link className="brand footer-brand" href="#home"><Image src="/images/logo.png" alt="" width={48} height={48} /><span><strong>কৃষিবন্ধু</strong><small>খেত থেকে ঘরে</small></span></Link><p>কৃষক ও ক্রেতাকে যুক্ত করি—তাজা ফসল ও ন্যায্য বাজারের প্রত্যয়ে।</p><nav aria-label="ফুটার নেভিগেশন"><Link href="#products">ফসল বাজার</Link><Link href="#market-prices">বাজারদর</Link><Link href="#farmers">কৃষক</Link><Link href="#about">আমাদের কথা</Link><Link href="/login">লগইন</Link></nav></div><div className="page-width footer-bottom"><span>© <CurrentYear /> কৃষিবন্ধু। সর্বস্বত্ব সংরক্ষিত।</span><Link href="#home">উপরে ফিরুন ↑</Link></div></footer>
   </>;
 }
