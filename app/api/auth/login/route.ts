@@ -12,6 +12,6 @@ export async function POST(request: Request) {
   if (!rate.allowed) return rateLimitResponse(rate.retryAfterSeconds, "Too many sign-in attempts. Try again later.");
   const user = await authenticateUser(input.email, input.password);
   if (!user) return NextResponse.json({ error: "Invalid email or password, or the account is not active and verified." }, { status: 401 });
-  const session = await createAuthSession(user.id, user.role, request.headers.get("user-agent") ?? undefined);
-  return setAuthCookies(NextResponse.json({ user: { id: user.id, name: user.name, email: user.email, role: user.role }, expiresIn: session.expiresIn }), session);
+  const session = await createAuthSession(user.id, user.role, request.headers.get("user-agent") ?? undefined, user.email);
+  return setAuthCookies(NextResponse.json({ success: true, message: "লগইন সফল হয়েছে।", user: { id: user.id, name: user.name, email: user.email, role: user.role }, expiresIn: session.expiresIn }), session);
 }

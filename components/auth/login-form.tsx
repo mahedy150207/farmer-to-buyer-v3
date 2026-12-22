@@ -12,7 +12,10 @@ export default function LoginForm({ nextPath = "/" }: { nextPath?: string }) {
       const response = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: form.get("email"), password: form.get("password") }) });
       const result = await response.json();
       if (!response.ok) throw new Error("ইমেইল ও পাসওয়ার্ড যাচাই করুন। ইমেইল নিশ্চিত না হলে আগে তা যাচাই করুন।");
-      window.location.assign(nextPath);
+      const role = result.user?.role as "farmer" | "buyer" | "admin" | undefined;
+      const roleDashboard = role === "farmer" ? "/farmer/dashboard" : role === "buyer" ? "/buyer/dashboard" : role === "admin" ? "/admin/dashboard" : "/";
+      window.dispatchEvent(new Event("auth-changed"));
+      window.location.assign(nextPath === "/" ? roleDashboard : nextPath);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "লগইন করা যায়নি।"); }
     finally { setBusy(false); }
   }

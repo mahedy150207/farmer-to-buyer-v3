@@ -78,11 +78,12 @@ export async function authenticateUser(emailInput: string, password: string) {
   return user;
 }
 
-export async function createAuthSession(userId: string, role: UserRole, userAgent?: string) {
+export async function createAuthSession(userId: string, role: UserRole, userAgent?: string, email?: string) {
   await connectToDatabase();
   const refreshToken = makeOpaqueToken();
   const session = await AuthSession.create({ userId, refreshTokenHash: hashToken(refreshToken), expiresAt: new Date(Date.now() + REFRESH_TTL_SECONDS * 1000), userAgent: userAgent?.slice(0, 512) });
-  return { sessionId: session.id, refreshToken, accessToken: signAccessToken(userId, session.id, role), expiresIn: ACCESS_TTL_SECONDS };
+  if (!email) throw new Error("Email is required for authentication.");
+  return { sessionId: session.id, refreshToken, accessToken: signAccessToken(userId, session.id, role, email), expiresIn: ACCESS_TTL_SECONDS };
 }
 
 export async function rotateAuthSession(refreshToken: string) {
@@ -101,7 +102,7 @@ export async function rotateAuthSession(refreshToken: string) {
     { $set: { refreshTokenHash: hashToken(nextRefreshToken), rotatedAt: new Date() } }, { new: true },
   );
   if (!rotated) return null;
-  return { user, sessionId: session.id, refreshToken: nextRefreshToken, accessToken: signAccessToken(user.id, session.id, user.role), expiresIn: ACCESS_TTL_SECONDS };
+  return { user, sessionId: session.id, refreshToken: nextRefreshToken, accessToken: signAccessToken(user.id, session.id, user.role, user.email), expiresIn: ACCESS_TTL_SECONDS };
 }
 
 export async function revokeAuthSession(input: { sessionId?: string; userId?: string; refreshToken?: string }) {

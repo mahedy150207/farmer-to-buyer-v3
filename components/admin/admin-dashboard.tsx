@@ -38,6 +38,12 @@ async function api(url: string, method = "GET", body?: unknown) { const response
 
 export default function AdminDashboard({ initialData }: { initialData: DashboardData }) {
   const [active, setActive] = useState<Module>("dashboard"); const [mobileNav, setMobileNav] = useState(false); const [rows, setRows] = useState<Row[]>([]); const [page, setPage] = useState(1); const [pages, setPages] = useState(1); const [total, setTotal] = useState(0); const [query, setQuery] = useState(""); const [search, setSearch] = useState(""); const [status, setStatus] = useState(""); const [loading, setLoading] = useState(false); const [message, setMessage] = useState(""); const [conversation, setConversation] = useState<Row | null>(null); const [profile, setProfile] = useState<Row>({}); const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const applyHash = () => { if (window.location.hash === "#profile") setActive("profile"); };
+    applyHash();
+    window.addEventListener("hashchange", applyHash);
+    return () => window.removeEventListener("hashchange", applyHash);
+  }, []);
   const resource = navToResource[active]; const info = active !== "dashboard" && active !== "profile" ? moduleInfo[active] : null;
   const load = useCallback(async () => { if (!resource) return; setLoading(true); try { const params = new URLSearchParams({ resource, page: String(page) }); if (query) params.set("q", query); if (status) params.set("status", status); const data = await api(`/api/admin/management?${params}`) as { items: Row[]; pages: number; total: number }; setRows(data.items); setPages(data.pages); setTotal(data.total); } catch (error) { setMessage(error instanceof Error ? error.message : "তথ্য লোড হয়নি।"); } finally { setLoading(false); } }, [page, query, resource, status]);
   useEffect(() => { if (resource) void load(); }, [load, resource]);

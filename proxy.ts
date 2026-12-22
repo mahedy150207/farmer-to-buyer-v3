@@ -10,10 +10,25 @@ export function proxy(request: NextRequest) {
   if (registerRole) return NextResponse.next();
 
   const token = request.cookies.get(SESSION_COOKIE)?.value;
-  if (token && verifyAccessToken(token)) return NextResponse.next();
+  const claims = token ? verifyAccessToken(token) : null;
+  if (claims) {
+    const pathname = request.nextUrl.pathname;
+    const requiredRole = pathname.startsWith("/farmer/")
+      ? "farmer"
+      : pathname.startsWith("/buyer/")
+        ? "buyer"
+        : pathname.startsWith("/admin/")
+          ? "admin"
+          : null;
+    if (requiredRole && claims.role !== requiredRole) {
+      const dashboard = claims.role === "farmer" ? "/farmer/dashboard" : claims.role === "buyer" ? "/buyer/dashboard" : "/admin/dashboard";
+      return NextResponse.redirect(new URL(dashboard, request.url));
+    }
+    return NextResponse.next();
+  }
   const login = new URL("/login", request.url);
   login.searchParams.set("next", request.nextUrl.pathname);
   return NextResponse.redirect(login);
 }
 
-export const config = { matcher: ["/dashboard/:path*", "/register/:role"] };
+export const config = { matcher: ["/dashboard/:path*", "/farmer/:path*", "/buyer/:path*", "/admin/:path*", "/register/:role"] };
