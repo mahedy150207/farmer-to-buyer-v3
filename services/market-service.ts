@@ -59,9 +59,7 @@ export async function getMarketplaceData(filters: MarketFilters) {
       { $match: match },
       { $lookup: { from: User.collection.name, localField: "farmerId", foreignField: "_id", as: "farmer" } },
       { $unwind: "$farmer" },
-      { $match: { "farmer.role": "farmer", "farmer.accountStatus": "active", "farmer.isActive": true, "farmer.isEmailVerified": true } },
-      { $lookup: { from: FarmerProfile.collection.name, let: { farmerId: "$farmer._id" }, pipeline: [{ $match: { $expr: { $and: [{ $eq: ["$userId", "$$farmerId"] }, { $eq: ["$verificationStatus", "verified"] }] } } }, { $limit: 1 }], as: "verifiedProfile" } },
-      { $match: { "verifiedProfile.0": { $exists: true } } },
+      { $match: { "farmer.role": "farmer", "farmer.accountStatus": "active", "farmer.isActive": { $ne: false } } },
       { $facet: {
         items: [
           { $sort: sort }, { $skip: (filters.page - 1) * MARKET_PAGE_SIZE }, { $limit: MARKET_PAGE_SIZE },
@@ -80,9 +78,7 @@ export async function getMarketplaceData(filters: MarketFilters) {
     { $match: match },
     { $lookup: { from: User.collection.name, localField: "farmerId", foreignField: "_id", as: "farmer" } },
     { $unwind: "$farmer" },
-    { $match: { "farmer.role": "farmer", "farmer.accountStatus": "active", "farmer.isActive": true, "farmer.isEmailVerified": true } },
-    { $lookup: { from: FarmerProfile.collection.name, let: { farmerId: "$farmer._id" }, pipeline: [{ $match: { $expr: { $and: [{ $eq: ["$userId", "$$farmerId"] }, { $eq: ["$verificationStatus", "verified"] }] } } }, { $limit: 1 }], as: "verifiedProfile" } },
-    { $match: { "verifiedProfile.0": { $exists: true } } },
+    { $match: { "farmer.role": "farmer", "farmer.accountStatus": "active", "farmer.isActive": { $ne: false } } },
     { $sort: sort }, { $skip: (page - 1) * MARKET_PAGE_SIZE }, { $limit: MARKET_PAGE_SIZE },
     { $project: { name: 1, slug: 1, category: 1, description: 1, imageAssets: 1, images: 1, price: 1, quantity: 1, availableQuantity: 1, unit: 1, district: 1, upazila: 1, harvestDate: 1, status: 1, farmer: { _id: 1, name: 1, profileImage: 1 } } },
   ]);
@@ -103,8 +99,8 @@ export async function getMarketplaceProduct(slug: string) {
   const product = await Product.findOne({ slug, status: { $in: ["active", "sold_out"] } }).populate({ path: "farmerId", select: "name profileImage role accountStatus isActive isEmailVerified district upazila" }).lean();
   if (!product || !product.farmerId || typeof product.farmerId !== "object") return null;
   const farmer = product.farmerId as unknown as { _id: unknown; name?: string; profileImage?: string; role?: string; accountStatus?: string; isActive?: boolean; isEmailVerified?: boolean; district?: string; upazila?: string };
-  if (farmer.role !== "farmer" || farmer.accountStatus !== "active" || farmer.isActive === false || !farmer.isEmailVerified) return null;
-  const profile = await FarmerProfile.findOne({ userId: farmer._id, verificationStatus: "verified" }).select("farmName farmAddress district upazila farmingExperience description verificationStatus").lean();
+  if (farmer.role !== "farmer" || farmer.accountStatus !== "active" || farmer.isActive === false) return null;
+  const profile = await FarmerProfile.findOne({ userId: farmer._id }).select("farmName farmAddress district upazila farmingExperience description verificationStatus").lean();
   const assetImages = product.imageAssets?.map((image) => ({ url: image.optimizedUrl, alt: product.name })) ?? [];
   const legacyImages = product.images?.map((url) => ({ url, alt: product.name })) ?? [];
   return {

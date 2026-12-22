@@ -3,6 +3,7 @@ import Product from "@/models/Product";
 import FarmerProfile from "@/models/FarmerProfile";
 import MarketPrice from "@/models/MarketPrice";
 import Order from "@/models/Order";
+import User from "@/models/User";
 
 export async function getFeaturedProducts() {
   try {
@@ -15,10 +16,12 @@ export async function getFeaturedProducts() {
 export async function getFeaturedFarmers() {
   try {
     await connectToDatabase();
-    const rows = await FarmerProfile.find({ verificationStatus: "verified" }).sort({ createdAt: -1 }).limit(4).populate("userId", "name profileImage").lean();
-    return { available: true, items: rows.filter((item) => item.userId && typeof item.userId === "object").map((item) => {
-      const user = item.userId as unknown as { _id: unknown; name?: string; profileImage?: string };
-      return { id: String(user._id), name: user.name ?? "", image: user.profileImage ?? "", farmName: item.farmName, district: item.district, upazila: item.upazila, experience: item.farmingExperience };
+    const users = await User.find({ role: "farmer", accountStatus: "active", isActive: { $ne: false } }).sort({ createdAt: -1 }).limit(4).select("name profileImage district upazila").lean();
+    const profiles = await FarmerProfile.find({ userId: { $in: users.map((user) => user._id) } }).lean();
+    const profilesByUser = new Map(profiles.map((profile) => [String(profile.userId), profile]));
+    return { available: true, items: users.map((user) => {
+      const profile = profilesByUser.get(String(user._id));
+      return { id: String(user._id), name: user.name ?? "", image: user.profileImage ?? "", farmName: profile?.farmName ?? "", district: profile?.district ?? user.district ?? "", upazila: profile?.upazila ?? user.upazila ?? "", experience: profile?.farmingExperience ?? 0 };
     }) };
   } catch { return { available: false, items: [] as Array<{ id: string; name: string; image: string; farmName: string; district: string; upazila: string; experience: number }> }; }
 }
@@ -49,7 +52,7 @@ export async function getMarketplaceStats() {
     await connectToDatabase();
     const [products, farmers, orders, districts] = await Promise.all([
       Product.countDocuments({ status: "active", availableQuantity: { $gt: 0 } }),
-      FarmerProfile.countDocuments({ verificationStatus: "verified" }),
+      User.countDocuments({ role: "farmer" }),
       Order.countDocuments({ status: "delivered" }),
       Product.distinct("district", { status: "active" }),
     ]);

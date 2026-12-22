@@ -26,8 +26,8 @@ export async function FeaturedFarmers() {
   return <div className="farmer-grid">
     {items.length ? items.map((farmer) => <article className="farmer-card" key={farmer.id}>
       {farmer.image ? <img className="farmer-photo" src={farmer.image} alt={farmer.name} loading="lazy" /> : <div className="farmer-initial" aria-hidden="true">{farmer.name.slice(0, 1)}</div>}
-      <div className="farmer-details"><span className="verified-pill"><span aria-hidden="true">✓</span> যাচাইকৃত কৃষক</span><h3>{farmer.name}</h3><p>{farmer.farmName}</p><div className="farmer-meta"><span>⌖ {farmer.district}</span>{farmer.experience ? <span>{number(farmer.experience)} বছরের অভিজ্ঞতা</span> : null}</div></div>
-    </article>) : <EmptyState available={available} label="যাচাইকৃত কৃষক" />}
+      <div className="farmer-details"><h3>{farmer.name}</h3><p>{farmer.farmName}</p><div className="farmer-meta"><span>⌖ {farmer.district}</span>{farmer.experience ? <span>{number(farmer.experience)} বছরের অভিজ্ঞতা</span> : null}</div></div>
+    </article>) : <EmptyState available={available} label="কৃষক" />}
   </div>;
 }
 
@@ -44,7 +44,7 @@ export async function MarketplaceStats() {
   const stats = await getMarketplaceStats();
   return <div className="stats-grid">
     <div><span>{number(stats.products)}+</span><p>বাজারে ফসল</p></div>
-    <div><span>{number(stats.farmers)}+</span><p>যাচাইকৃত কৃষক</p></div>
+    <div><span>{number(stats.farmers)}+</span><p>নিবন্ধিত কৃষক</p></div>
     <div><span>{number(stats.orders)}+</span><p>সম্পন্ন অর্ডার</p></div>
     <div><span>{number(stats.districts)}+</span><p>জেলায় কার্যক্রম</p></div>
     {!stats.available && <p className="stats-note">সরাসরি ডেটাবেসের তথ্য দেখাতে সংযোগ প্রয়োজন।</p>}
