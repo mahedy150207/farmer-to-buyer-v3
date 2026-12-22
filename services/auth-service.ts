@@ -27,7 +27,7 @@ export async function registerUser(input: { name: string; email: string; passwor
     catch (error) {
       await EmailVerificationToken.deleteOne({ tokenHash: hashToken(rawToken) });
       // Account remains unverified. The resend endpoint can deliver a fresh link.
-      console.error("Verification email delivery failed");
+      console.error("Verification email delivery failed", error instanceof Error ? error.message : "Unknown error");
       verificationEmailSent = false;
     }
     return { user, verificationEmailSent };
@@ -60,7 +60,9 @@ export async function verifyEmail(rawToken: string): Promise<boolean> {
   if (!token) return false;
   const user = await User.findOneAndUpdate({ _id: token.userId, accountStatus: "active" }, { $set: { isEmailVerified: true, emailVerifiedAt: new Date() } }, { new: true });
   if (!user) return false;
-  try { await sendWelcomeEmail(user.email, user.name); } catch { /* Email verification remains successful if the welcome email fails. */ }
+  try { await sendWelcomeEmail(user.email, user.name, user.role === "farmer" || user.role === "buyer" ? user.role : undefined); } catch (error) {
+    console.error("Welcome email delivery failed", error instanceof Error ? error.message : "Unknown error");
+  }
   return true;
 }
 

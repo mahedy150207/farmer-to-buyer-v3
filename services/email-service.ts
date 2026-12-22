@@ -45,8 +45,9 @@ async function send(to: string, subject: string, content: templates.EmailContent
         subject = interpolate(managed.subject);
         content = templates.managedEmailTemplate(interpolate(managed.title), interpolate(managed.body), managed.buttonText ? interpolate(managed.buttonText) : undefined, variables.url);
       }
-    } catch {
+    } catch (error) {
       // Database-managed templates are optional; retain the safe built-in template on lookup failure.
+      console.error("Managed email template lookup failed", error instanceof Error ? error.message : "Unknown error");
     }
   }
   const { client, settings } = await getTransport();
@@ -54,13 +55,15 @@ async function send(to: string, subject: string, content: templates.EmailContent
 }
 
 function appUrl(path: string) {
-  const base = process.env.APP_URL?.trim();
-  if (!base) throw new Error("APP_URL is required to send action links");
+  const base = (process.env.APP_URL ?? process.env.NEXT_PUBLIC_APP_URL)?.trim();
+  if (!base) throw new Error("APP_URL or NEXT_PUBLIC_APP_URL is required to send action links");
   return new URL(path, base).toString();
 }
 
-export function sendWelcomeEmail(email: string, name: string) {
-  const url = appUrl("/dashboard"); return send(email, "কৃষক থেকে ক্রেতায় আপনাকে স্বাগতম", templates.welcomeEmail(name, url), "welcome", { name, url });
+export function sendWelcomeEmail(email: string, name: string, role?: "farmer" | "buyer") {
+  const url = appUrl(role === "farmer" ? "/farmer/dashboard" : role === "buyer" ? "/buyer/dashboard" : "/");
+  const accountType = role === "farmer" ? "কৃষক" : role === "buyer" ? "ক্রেতা" : "";
+  return send(email, "কৃষি সরাসরি প্ল্যাটফর্মে আপনাকে স্বাগতম", templates.welcomeEmail(name, url, accountType), "welcome", { name, role: accountType, url });
 }
 
 export function sendVerificationEmail(email: string, name: string, token: string) {
@@ -73,6 +76,10 @@ export function sendPasswordResetEmail(email: string, name: string, token: strin
 
 export function sendPasswordChangedEmail(email: string, name: string) {
   return send(email, "আপনার পাসওয়ার্ড পরিবর্তিত হয়েছে", templates.passwordChangedEmail(name), "password_changed", { name });
+}
+
+export function sendTestEmail(email: string, name: string) {
+  return send(email, "কৃষি সরাসরি - SMTP পরীক্ষা", templates.testEmail(name), "smtp_test", { name });
 }
 
 export function sendOrderConfirmationEmail(input: { email: string; name: string; orderNumber: string; total: string }) {
@@ -96,8 +103,8 @@ export function sendAdminNotificationEmail(input: { email: string; adminName: st
 }
 
 function safeAppUrl(path: string) {
-  const base = process.env.APP_URL?.trim();
-  if (!base) throw new Error("APP_URL is required to send action links");
+  const base = (process.env.APP_URL ?? process.env.NEXT_PUBLIC_APP_URL)?.trim();
+  if (!base) throw new Error("APP_URL or NEXT_PUBLIC_APP_URL is required to send action links");
   const url = new URL(path, base);
   if (url.origin !== new URL(base).origin) throw new Error("Email link must use the configured application origin");
   return url.toString();

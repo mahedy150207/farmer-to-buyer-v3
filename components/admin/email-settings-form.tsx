@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 
 type Config = { source: "database" | "environment" | "none"; host: string; port: number; username: string; fromEmail: string; fromName: string; secure: boolean; enabled: boolean; hasPassword: boolean };
-const empty: Config = { source: "none", host: "", port: 587, username: "", fromEmail: "", fromName: "কৃষক থেকে ক্রেতা", secure: false, enabled: false, hasPassword: false };
+const empty: Config = { source: "none", host: "", port: 587, username: "", fromEmail: "", fromName: "কৃষি সরাসরি", secure: false, enabled: false, hasPassword: false };
 
 export default function EmailSettingsForm() {
   const [config, setConfig] = useState<Config>(empty);

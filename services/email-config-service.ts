@@ -9,10 +9,18 @@ export function getEnvironmentSmtpSettings(): SmtpSettings | null {
   const host = process.env.SMTP_HOST?.trim();
   const username = process.env.SMTP_USER?.trim();
   const password = process.env.SMTP_PASSWORD;
-  const fromEmail = process.env.EMAIL_FROM?.trim();
+  const fromEmail = (process.env.SMTP_FROM_EMAIL ?? process.env.EMAIL_FROM)?.trim();
   if (!host || !username || !password || !fromEmail) return null;
   const port = Number(process.env.SMTP_PORT) || 587;
-  return { host, port, username, password, fromEmail, fromName: process.env.EMAIL_FROM_NAME?.trim() || "কৃষক থেকে ক্রেতা", secure: process.env.SMTP_SECURE === "true" || port === 465 };
+  return {
+    host,
+    port,
+    username,
+    password,
+    fromEmail,
+    fromName: (process.env.SMTP_FROM_NAME ?? process.env.EMAIL_FROM_NAME)?.trim() || "কৃষি সরাসরি",
+    secure: process.env.SMTP_SECURE === "true" || port === 465,
+  };
 }
 
 export async function getStoredEmailConfig() {
@@ -35,7 +43,7 @@ export async function getEmailConfigForAdmin() {
   const fromEnv = getEnvironmentSmtpSettings();
   return fromEnv
     ? { source: "environment" as const, host: fromEnv.host, port: fromEnv.port, username: fromEnv.username, fromEmail: fromEnv.fromEmail, fromName: fromEnv.fromName, secure: fromEnv.secure, enabled: true, hasPassword: true, updatedAt: null }
-    : { source: "none" as const, host: "", port: 587, username: "", fromEmail: "", fromName: "কৃষক থেকে ক্রেতা", secure: false, enabled: false, hasPassword: false, updatedAt: null };
+    : { source: "none" as const, host: "", port: 587, username: "", fromEmail: "", fromName: "কৃষি সরাসরি", secure: false, enabled: false, hasPassword: false, updatedAt: null };
 }
 
 export async function saveEmailConfig(input: EmailConfigInput) {
