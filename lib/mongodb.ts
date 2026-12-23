@@ -12,7 +12,10 @@ const cache = (globalMongoose.mongooseCache ??= { connection: null, promise: nul
 /** Reuses one connection and one in-flight connection attempt across Next.js reloads. */
 export async function connectToDatabase(): Promise<typeof mongoose> {
   if (cache.connection?.connection.readyState === 1) return cache.connection;
-  cache.connection = null;
+  if (cache.connection) {
+    cache.connection = null;
+    cache.promise = null;
+  }
   cache.promise ??= mongoose.connect(env.mongodbUri, {
     bufferCommands: false,
     maxPoolSize: Number(process.env.MONGODB_MAX_POOL_SIZE) || 10,

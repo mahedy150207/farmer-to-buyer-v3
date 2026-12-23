@@ -140,10 +140,11 @@ export async function PATCH(request: NextRequest) {
   if (resource === "orders") {
     const nextStatus = text(body, "status", 40); if (!["pending", "accepted", "rejected", "negotiating", "confirmed", "processing", "shipped", "delivered", "cancelled"].includes(nextStatus)) return bad("অর্ডারের অবস্থা সঠিক নয়।");
     const order = await Order.findById(id); if (!order) return bad("অর্ডার পাওয়া যায়নি।", 404);
+    if (["cancelled", "rejected", "delivered"].includes(order.status) && order.status !== nextStatus) return bad("চূড়ান্ত বা বাতিল হওয়া অর্ডারের অবস্থা আর পরিবর্তন করা যাবে না।", 409);
     const updated = await withMongoTransaction(async (session) => {
       const next = await Order.findOneAndUpdate({ _id: id, status: order.status }, { $set: { status: nextStatus }, $push: { statusHistory: { status: nextStatus, actorId: admin._id, note: "প্রশাসক প্যানেল থেকে আপডেট", createdAt: new Date() } } }, { new: true, ...(session ? { session } : {}) });
       if (!next) return null;
-      if (["cancelled", "rejected"].includes(nextStatus) && ["pending", "accepted", "negotiating", "confirmed"].includes(order.status)) {
+      if (["cancelled", "rejected"].includes(nextStatus) && !["cancelled", "rejected"].includes(order.status)) {
         const items = await OrderItem.find({ orderId: next._id, farmerId: next.farmerId }).session(session ?? null).lean();
         for (const item of items) {
           const product = await Product.findOneAndUpdate({ _id: item.productId, farmerId: next.farmerId }, { $inc: { availableQuantity: item.quantity } }, { new: true, ...(session ? { session } : {}) }).select("availableQuantity status");

@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 const links = [
   ["হোম", "/"], ["সকল পণ্য", "/market"], ["বাজারদর", "/prices"],
@@ -11,26 +12,27 @@ const links = [
 type AuthUser = { id: string; name: string; email: string; role: "farmer" | "buyer" | "admin"; profileImage?: string };
 
 export default function SiteNav() {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [userMenu, setUserMenu] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(null);
   const logoutDialog = useRef<HTMLDialogElement>(null);
   const navLinks = links.map(([label, href]) => [label, href]);
 
-  async function loadUser() {
+  const loadUser = useCallback(async () => {
     try {
       const response = await fetch("/api/auth/me", { cache: "no-store" });
       if (!response.ok) { setUser(null); return; }
       const data = await response.json();
       setUser(data.user ?? null);
     } catch { setUser(null); }
-  }
+  }, []);
 
   useEffect(() => {
-    void loadUser();
+    const timer = window.setTimeout(() => void loadUser(), 0);
     window.addEventListener("auth-changed", loadUser);
-    return () => window.removeEventListener("auth-changed", loadUser);
-  }, []);
+    return () => { window.clearTimeout(timer); window.removeEventListener("auth-changed", loadUser); };
+  }, [loadUser]);
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
@@ -38,7 +40,7 @@ export default function SiteNav() {
     setUser(null);
     setUserMenu(false);
     window.dispatchEvent(new Event("auth-changed"));
-    window.location.assign("/");
+    router.push("/");
   }
 
   const profilePath = user?.role === "farmer" ? "/farmer/profile" : user?.role === "buyer" ? "/buyer/profile" : "/admin/profile";

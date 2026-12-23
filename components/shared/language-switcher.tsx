@@ -26,12 +26,11 @@ const translations: Record<string, string> = {
   "সাম্প্রতিক অর্ডার": "Recent Orders", "সর্বশেষ ক্রেতার অনুরোধ": "Latest buyer requests", "সব অর্ডার": "All Orders",
   "বিক্রয় প্রতিবেদন": "Sales Report", "তালিকা ও মজুত": "Listings and Stock", "সম্পাদনা": "Edit", "বিক্রি বন্ধ": "Stop Sale", "বিক্রি চালু": "Start Sale", "মুছুন": "Delete",
   "ক্রেতা": "Buyer", "কৃষক": "Farmer", "তারিখ": "Date", "মোট": "Total", "অবস্থা": "Status",
-  "পণ্যের অবস্থা": "Product Status", "ছবি আপলোড করুন": "Upload Photo",
   "খামারের নাম": "Farm Name", "কৃষিকাজের অভিজ্ঞতা (বছর)": "Farming Experience (years)",
   "খামারের ঠিকানা": "Farm Address", "আপনার খামার সম্পর্কে": "About your farm",
   "ব্যবসা বা প্রতিষ্ঠানের নাম": "Business or Organization Name", "ব্যবসার ধরন": "Business Type", "ব্যবসার ঠিকানা": "Business Address", "ফোন": "Phone",
   "প্রিন্ট": "Print", "পাঠান": "Send", "পাসওয়ার্ড পরিবর্তন": "Change Password", "বর্তমান পাসওয়ার্ড": "Current Password", "নতুন পাসওয়ার্ড": "New Password",
-  "পছন্দের পণ্য": "Favorite Products", "আমার অর্ডার": "My Orders", "নোটিফিকেশন": "Notifications", "পাসওয়ার্ড পরিবর্তন": "Change Password",
+  "পছন্দের পণ্য": "Favorite Products", "আমার অর্ডার": "My Orders",
   "ছবি এখানে টেনে আনুন": "Drag photos here", "JPEG, PNG, WebP বা AVIF · প্রতিটি সর্বোচ্চ ৫ MB": "JPEG, PNG, WebP or AVIF · 5 MB maximum each",
   "ফাইল বেছে নিন": "Choose File", "আপলোড হচ্ছে": "Uploading",
 };
@@ -63,10 +62,14 @@ function applyLanguage(language: string) {
 }
 
 export default function LanguageSwitcher() {
-  const [language] = useState(() => typeof window !== "undefined" && localStorage.getItem("language") === "en" ? "en" : "bn");
+  const [language, setLanguage] = useState("bn");
   useEffect(() => {
     const stored = localStorage.getItem("language") === "en" ? "en" : "bn";
-    applyLanguage(stored);
+    if (stored !== "bn") {
+      const timer = window.setTimeout(() => { setLanguage(stored); applyLanguage(stored); }, 0);
+      return () => window.clearTimeout(timer);
+    }
+    applyLanguage("bn");
   }, []);
 
   function switchLanguage() {

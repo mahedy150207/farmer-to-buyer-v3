@@ -20,7 +20,7 @@ export async function GET() {
   let buyer; try { buyer = await requireRole("buyer"); } catch { return NextResponse.json({ error: "অনুমতি নেই।" }, { status: 401 }); }
   await connectToDatabase(); const orders = await Order.find({ buyerId: buyer._id }).sort({ createdAt: -1 }).limit(100).lean();
   const items = orders.length ? await OrderItem.find({ orderId: { $in: orders.map((order) => order._id) } }).lean() : [];
-  return NextResponse.json({ orders: orders.map((order) => ({ ...order, id: String(order._id), items: items.filter((item) => String(item.orderId) === String(order._id)).map((item) => ({ name: item.name, quantity: item.quantity, unit: item.unit, lineTotal: item.lineTotal })) })) }, { headers: { "Cache-Control": "private, no-store" } });
+  return NextResponse.json({ orders: orders.map((order) => ({ id: String(order._id), orderNumber: order.orderNumber, status: order.status, subtotal: order.subtotal, deliveryFee: order.deliveryFee, total: order.total, paymentStatus: order.paymentStatus, deliveryAddress: order.deliveryAddress, district: order.district, upazila: order.upazila, notes: order.notes, receivedAt: order.receivedAt ?? null, createdAt: order.createdAt, items: items.filter((item) => String(item.orderId) === String(order._id)).map((item) => ({ name: item.name, quantity: item.quantity, unit: item.unit, lineTotal: item.lineTotal })) })) }, { headers: { "Cache-Control": "private, no-store" } });
 }
 export async function POST(request: NextRequest) {
   if (!isSameOriginRequest(request)) return NextResponse.json({ error: "অনুরোধ গ্রহণ করা যায়নি।" }, { status: 403 });
@@ -52,14 +52,16 @@ export async function POST(request: NextRequest) {
     unitPrice = acceptedOffer.offer.amount;
   }
   const subtotal = Math.round(unitPrice * quantity * 100) / 100;
+  if (subtotal <= 0) return NextResponse.json({ error: "অর্ডারের মোট মূল্য শূন্যের বেশি হতে হবে।" }, { status: 400 });
   const orderNumber = `KB-${Date.now().toString(36).toUpperCase()}-${randomBytes(5).toString("hex").toUpperCase()}`;
   let order: { _id: Types.ObjectId; orderNumber: string };
-  let reservedQuantity = 0;
+  let reservedWithoutTx = 0;
   try {
     const created = await withMongoTransaction(async (session) => {
+      reservedWithoutTx = 0;
       const reserved = await Product.findOneAndUpdate({ _id: product._id, farmerId: farmer._id, status: "active", availableQuantity: { $gte: quantity } }, { $inc: { availableQuantity: -quantity } }, { new: true, ...(session ? { session } : {}) }).select("availableQuantity");
       if (!reserved) throw new Error("INSUFFICIENT_STOCK");
-      reservedQuantity = quantity;
+      if (!session) reservedWithoutTx = quantity;
       const [newOrder] = await Order.create([{ buyerId: buyer._id, farmerId: farmer._id, orderNumber, status: "pending", subtotal, deliveryFee: 0, total: subtotal, currency: "BDT", paymentStatus: "unpaid", paymentProvider: "cash_on_delivery", deliveryAddress: address, district, upazila, notes, statusHistory: [{ status: "pending", actorId: buyer._id, note: "ক্রেতা ক্যাশ অন ডেলিভারি অর্ডার পাঠিয়েছেন" }] }], session ? { session } : {});
       if (acceptedOffer) {
         const claimedOffer = await Message.findOneAndUpdate({ _id: acceptedOffer._id, "offer.status": "accepted", "offer.orderId": { $exists: false } }, { $set: { "offer.orderId": newOrder._id } }, { new: true, ...(session ? { session } : {}) });
@@ -70,8 +72,11 @@ export async function POST(request: NextRequest) {
     });
     order = created.order;
     if (created.availableQuantity === 0) await Product.updateOne({ _id: product._id, farmerId: farmer._id, availableQuantity: 0 }, { $set: { status: "sold_out" } });
-  } catch {
-    if (!reservedQuantity) return NextResponse.json({ error: "অন্য ক্রেতা এই পণ্য কিনেছেন। উপলব্ধ পরিমাণ আবার দেখুন।" }, { status: 409 });
+  } catch (err) {
+    if (reservedWithoutTx > 0) {
+      await Product.updateOne({ _id: product._id, farmerId: farmer._id }, { $inc: { availableQuantity: reservedWithoutTx } }).catch(() => undefined);
+    }
+    if (err instanceof Error && err.message === "INSUFFICIENT_STOCK") return NextResponse.json({ error: "অন্য ক্রেতা এই পণ্য কিনেছেন। উপলব্ধ পরিমাণ আবার দেখুন।" }, { status: 409 });
     return NextResponse.json({ error: "অর্ডার তৈরি হয়নি। আবার চেষ্টা করুন।" }, { status: 500 });
   }
   await Promise.allSettled([

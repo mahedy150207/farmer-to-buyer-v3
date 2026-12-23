@@ -14,27 +14,29 @@ import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 const labels: Record<string, string> = { negotiating: "দরদাম চলছে", confirmed: "নিশ্চিত", cancelled: "বাতিল", delivered: "পৌঁছেছে" };
 
-export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   let buyer; try { buyer = await requireRole("buyer"); } catch { return NextResponse.json({ error: "অনুমতি নেই।" }, { status: 401 }); }
-  const rate = await checkRateLimit(request, "buyer-order-update", 60, 60 * 60 * 1000, buyer.id);
-  if (!rate.allowed) return rateLimitResponse(rate.retryAfterSeconds, "Too many order changes. Try again later.");
+  const rate = await checkRateLimit(request, "buyer-order-read", 60, 60 * 60 * 1000, buyer.id);
+  if (!rate.allowed) return rateLimitResponse(rate.retryAfterSeconds, "Too many requests. Try again later.");
   const { id } = await params; if (!Types.ObjectId.isValid(id)) return NextResponse.json({ error: "অর্ডারটি পাওয়া যায়নি।" }, { status: 404 });
   await connectToDatabase();
   const order = await Order.findOne({ _id: id, buyerId: buyer._id }).lean();
   if (!order) return NextResponse.json({ error: "অর্ডারটি পাওয়া যায়নি।" }, { status: 404 });
   const [items, farmer] = await Promise.all([OrderItem.find({ orderId: order._id, farmerId: order.farmerId }).lean(), User.findById(order.farmerId).select("name phone").lean()]);
-  return NextResponse.json({ order: { ...order, id: String(order._id), farmer: farmer ? { name: farmer.name, phone: farmer.phone } : null, items: items.map((item) => ({ id: String(item._id), productId: String(item.productId), name: item.name, quantity: item.quantity, unit: item.unit, unitPrice: item.unitPrice, lineTotal: item.lineTotal })) } }, { headers: { "Cache-Control": "private, no-store" } });
+  return NextResponse.json({ order: { id: String(order._id), orderNumber: order.orderNumber, status: order.status, subtotal: order.subtotal, deliveryFee: order.deliveryFee, total: order.total, paymentMethod: order.paymentMethod, paymentStatus: order.paymentStatus, deliveryAddress: order.deliveryAddress, district: order.district, upazila: order.upazila, notes: order.notes, receivedAt: order.receivedAt ?? null, createdAt: order.createdAt, updatedAt: order.updatedAt, farmer: farmer ? { name: farmer.name, phone: farmer.phone } : null, items: items.map((item) => ({ id: String(item._id), productId: String(item.productId), name: item.name, quantity: item.quantity, unit: item.unit, unitPrice: item.unitPrice, lineTotal: item.lineTotal })) } }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   if (!isSameOriginRequest(request)) return NextResponse.json({ error: "অনুরোধ গ্রহণ করা যায়নি।" }, { status: 403 });
   let buyer; try { buyer = await requireRole("buyer"); } catch { return NextResponse.json({ error: "অনুমতি নেই।" }, { status: 401 }); }
+  const rate = await checkRateLimit(request, "buyer-order-update", 60, 60 * 60 * 1000, buyer.id);
+  if (!rate.allowed) return rateLimitResponse(rate.retryAfterSeconds, "Too many order changes. Try again later.");
   const { id } = await params; if (!Types.ObjectId.isValid(id)) return NextResponse.json({ error: "অর্ডারটি পাওয়া যায়নি।" }, { status: 404 });
   let body: Record<string, unknown>; try { const raw = await request.json(); if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error(); body = raw; } catch { return NextResponse.json({ error: "তথ্য সঠিক নয়।" }, { status: 400 }); }
   const status = typeof body.status === "string" ? body.status : "";
   if (!["negotiating", "confirmed", "cancelled", "delivered"].includes(status)) return NextResponse.json({ error: "এই কাজটি অনুমোদিত নয়।" }, { status: 400 });
   const unitPrice = body.unitPrice === undefined ? undefined : Number(body.unitPrice);
-  if (unitPrice !== undefined && (!Number.isFinite(unitPrice) || unitPrice <= 0 || unitPrice > 1_000_000_000)) return NextResponse.json({ error: "দাম শূন্যের বেশি হতে হবে।" }, { status: 400 });
+  if (unitPrice !== undefined && (!Number.isFinite(unitPrice) || unitPrice < 0.01 || unitPrice > 1_000_000_000)) return NextResponse.json({ error: "দাম ন্যূনতম ৳০.০১ হতে হবে।" }, { status: 400 });
   await connectToDatabase();
   const order = await Order.findOne({ _id: id, buyerId: buyer._id });
   if (!order) return NextResponse.json({ error: "অর্ডারটি পাওয়া যায়নি।" }, { status: 404 });
@@ -62,7 +64,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (unitPrice !== undefined && !item) return NextResponse.json({ error: "অর্ডারের পণ্য পাওয়া যায়নি।" }, { status: 409 });
     const newTotal = item && unitPrice !== undefined ? Math.round(unitPrice * item.quantity * 100) / 100 : undefined;
     const updated = await withMongoTransaction(async (session) => {
-      const next = await Order.findOneAndUpdate({ _id: order._id, buyerId: buyer._id, status: order.status }, { $set: { status, ...(newTotal !== undefined ? { subtotal: newTotal, total: newTotal } : {}) }, $push: { statusHistory: { status, actorId: buyer._id, note: unitPrice !== undefined ? `ক্রেতার প্রস্তাবিত একক মূল্য ৳${unitPrice}` : status === "negotiating" ? "ক্রেতা মূল্য আলোচনা শুরু করেছেন" : status === "confirmed" ? "ক্রেতা অর্ডার নিশ্চিত করেছেন" : "ক্রেতা অর্ডার বাতিল করেছেন", createdAt: new Date() } } }, { new: true, ...(session ? { session } : {}) });
+      const next = await Order.findOneAndUpdate({ _id: order._id, buyerId: buyer._id, status: order.status, updatedAt: order.updatedAt }, { $set: { status, ...(newTotal !== undefined ? { subtotal: newTotal, total: newTotal } : {}) }, $push: { statusHistory: { status, actorId: buyer._id, note: unitPrice !== undefined ? `ক্রেতার প্রস্তাবিত একক মূল্য ৳${unitPrice}` : status === "negotiating" ? "ক্রেতা মূল্য আলোচনা শুরু করেছেন" : status === "confirmed" ? "ক্রেতা অর্ডার নিশ্চিত করেছেন" : "ক্রেতা অর্ডার বাতিল করেছেন", createdAt: new Date() } } }, { new: true, ...(session ? { session } : {}) });
       if (next && item && unitPrice !== undefined && newTotal !== undefined) await OrderItem.updateOne({ _id: item._id, orderId: order._id }, { $set: { unitPrice, lineTotal: newTotal }, ...(session ? { session } : {}) });
       return next;
     });

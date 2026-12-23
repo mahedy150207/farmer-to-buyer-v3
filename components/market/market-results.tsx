@@ -21,14 +21,14 @@ export default async function MarketResults({ searchParams }: { searchParams: Pr
   const filters = { ...parsed.filters, page: data.page };
   return <>
     <form action="/market" method="get" className="market-filter-panel">
-      <label className="market-search">পণ্য খুঁজুন<input type="search" name="q" value={filters.q} placeholder="যেমন: আলু, ধান, মরিচ" maxLength={100} /></label>
-      <label>বিভাগ<select name="category" value={filters.category}><option value="">সব বিভাগ</option>{PRODUCT_CATEGORIES.map((category) => <option value={category} key={category}>{category}</option>)}</select></label>
-      <label>জেলা<select name="district" value={filters.district}><option value="">সব জেলা</option>{data.districts.map((district) => <option key={district} value={district}>{district}</option>)}</select></label>
-      <label>উপজেলা<select name="upazila" value={filters.upazila}><option value="">সব উপজেলা</option>{data.upazilas.map((upazila) => <option key={upazila} value={upazila}>{upazila}</option>)}</select></label>
-      <label>সর্বনিম্ন দাম<input type="number" name="minPrice" min="0" step="0.01" value={filters.minPrice ?? ""} placeholder="৳ থেকে" /></label>
-      <label>সর্বোচ্চ দাম<input type="number" name="maxPrice" min="0" step="0.01" value={filters.maxPrice ?? ""} placeholder="৳ পর্যন্ত" /></label>
-      <label>সর্বনিম্ন মজুত<input type="number" name="minQuantity" min="0" step="0.01" value={filters.minQuantity ?? ""} placeholder="পরিমাণ" /></label>
-      <label>সাজান<select name="sort" value={filters.sort}><option value="latest">সর্বশেষ তালিকাভুক্ত</option><option value="price-asc">দাম: কম থেকে বেশি</option><option value="price-desc">দাম: বেশি থেকে কম</option></select></label>
+      <label className="market-search">পণ্য খুঁজুন<input type="search" name="q" defaultValue={filters.q} placeholder="যেমন: আলু, ধান, মরিচ" maxLength={100} /></label>
+      <label>বিভাগ<select name="category" defaultValue={filters.category}><option value="">সব বিভাগ</option>{PRODUCT_CATEGORIES.map((category) => <option value={category} key={category}>{category}</option>)}</select></label>
+      <label>জেলা<select name="district" defaultValue={filters.district}><option value="">সব জেলা</option>{data.districts.map((district) => <option key={district} value={district}>{district}</option>)}</select></label>
+      <label>উপজেলা<select name="upazila" defaultValue={filters.upazila}><option value="">সব উপজেলা</option>{data.upazilas.map((upazila) => <option key={upazila} value={upazila}>{upazila}</option>)}</select></label>
+      <label>সর্বনিম্ন দাম<input type="number" name="minPrice" min="0" step="0.01" defaultValue={filters.minPrice ?? ""} placeholder="৳ থেকে" /></label>
+      <label>সর্বোচ্চ দাম<input type="number" name="maxPrice" min="0" step="0.01" defaultValue={filters.maxPrice ?? ""} placeholder="৳ পর্যন্ত" /></label>
+      <label>সর্বনিম্ন মজুত<input type="number" name="minQuantity" min="0" step="0.01" defaultValue={filters.minQuantity ?? ""} placeholder="পরিমাণ" /></label>
+      <label>সাজান<select name="sort" defaultValue={filters.sort}><option value="latest">সর্বশেষ তালিকাভুক্ত</option><option value="price-asc">দাম: কম থেকে বেশি</option><option value="price-desc">দাম: বেশি থেকে কম</option></select></label>
       <div className="filter-actions"><button className="market-submit" type="submit">ফলাফল দেখুন <span aria-hidden="true">⌕</span></button><Link className="market-reset" href="/market">ফিল্টার মুছুন</Link></div>
     </form>
     {parsed.errors.length > 0 && <div className="filter-errors" role="alert">{parsed.errors.map((error) => <p key={error}>{error}</p>)}</div>}
