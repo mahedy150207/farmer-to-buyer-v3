@@ -13,7 +13,7 @@ const number = (value: number) => new Intl.NumberFormat("bn-BD", { maximumFracti
 const money = (value: number) => `৳${number(value)}`;
 const date = (value: string | null) => value ? new Intl.DateTimeFormat("bn-BD", { day: "numeric", month: "short", year: "numeric" }).format(new Date(value)) : "—";
 const statusLabel: Record<string, string> = { pending: "অপেক্ষমাণ", accepted: "কৃষক গ্রহণ করেছেন", negotiating: "দরদাম চলছে", confirmed: "নিশ্চিত", processing: "প্রস্তুত হচ্ছে", shipped: "পাঠানো হয়েছে", delivered: "সম্পন্ন", cancelled: "বাতিল", rejected: "প্রত্যাখ্যাত" };
-const categories = ["ধান", "চাল", "গম", "ভুট্টা", "আলু", "পেঁয়াজ", "রসুন", "মরিচ", "শাকসবজি", "ফলমূল", "ডাল", "অন্যান্য ফসল"];
+const categories = ["ধান", "চাল", "গম", "ভুট্টা", "আলু", "পেঁয়াজ", "রসুন", "মরিচ", "শাকসবজি", "ফলমূল", "ডাল", "মাছ ও জলজ", "দুধ ও দুগ্ধজাত", "মসলা", "মাংস ও পোলট্রি", "অন্যান্য ফসল"];
 const nav = [["overview", "ড্যাশবোর্ড", "▦"], ["market", "ফসল বাজার", "◈"], ["orders", "আমার অর্ডার", "▤"], ["favorites", "পছন্দের পণ্য", "♡"], ["messages", "বার্তা", "✉"], ["notifications", "নোটিফিকেশন", "♢"], ["profile", "প্রোফাইল", "◉"], ["settings", "সেটিংস", "⚙"]] as const;
 
 async function api(url: string, method: string, body?: unknown) {

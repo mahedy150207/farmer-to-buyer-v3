@@ -3,7 +3,7 @@ import Product from "@/models/Product";
 import User from "@/models/User";
 import FarmerProfile from "@/models/FarmerProfile";
 
-export const PRODUCT_CATEGORIES = ["ধান", "চাল", "গম", "ভুট্টা", "আলু", "পেঁয়াজ", "রসুন", "মরিচ", "শাকসবজি", "ফলমূল", "ডাল", "অন্যান্য ফসল"] as const;
+export const PRODUCT_CATEGORIES = ["ধান", "চাল", "গম", "ভুট্টা", "আলু", "পেঁয়াজ", "রসুন", "মরিচ", "শাকসবজি", "ফলমূল", "ডাল", "মাছ ও জলজ", "দুধ ও দুগ্ধজাত", "মসলা", "মাংস ও পোলট্রি", "অন্যান্য ফসল"] as const;
 export type ProductCategory = (typeof PRODUCT_CATEGORIES)[number];
 export type MarketSort = "latest" | "price-asc" | "price-desc";
 export type MarketFilters = { q: string; category: ProductCategory | ""; district: string; upazila: string; minPrice?: number; maxPrice?: number; minQuantity?: number; sort: MarketSort; page: number };

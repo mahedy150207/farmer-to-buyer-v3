@@ -8,7 +8,7 @@ import type { getFarmerDashboardData } from "@/services/farmer-dashboard-service
 
 type DashboardData = Awaited<ReturnType<typeof getFarmerDashboardData>>;
 type ProductRow = DashboardData["products"][number];
-const categories = ["ধান", "চাল", "গম", "ভুট্টা", "আলু", "পেঁয়াজ", "রসুন", "মরিচ", "শাকসবজি", "ফলমূল", "ডাল", "অন্যান্য ফসল"];
+const categories = ["ধান", "চাল", "গম", "ভুট্টা", "আলু", "পেঁয়াজ", "রসুন", "মরিচ", "শাকসবজি", "ফলমূল", "ডাল", "মাছ ও জলজ", "দুধ ও দুগ্ধজাত", "মসলা", "মাংস ও পোলট্রি", "অন্যান্য ফসল"];
 const units = ["kg", "মন", "বস্তা", "টন", "পিস"];
 const money = (value: number) => `৳${new Intl.NumberFormat("bn-BD", { maximumFractionDigits: 2 }).format(value)}`;
 const number = (value: number) => new Intl.NumberFormat("bn-BD", { maximumFractionDigits: 2 }).format(value);

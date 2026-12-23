@@ -605,6 +605,10 @@ img { display: block; max-width: 100%; }
 
 /* Responsive fine-tuning for mobile/tablet topbars & result lines */
 .market-range{color:#6d7b6f;font-size:13px}
+.market-active-filters{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.market-active-chip{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid #b8d6b4;border-radius:999px;background:#edf6ea;color:#1e5d34;font-size:13px}
+.market-active-chip a{display:inline-grid;width:20px;height:20px;place-items:center;border-radius:50%;background:#1e5d34;color:#fff;font-size:13px;line-height:1;transition:background .15s}
+.market-active-chip a:hover{background:#134224}
 @media(max-width:760px){
   .admin-home-chip{padding:6px 10px;font-size:11px;margin-right:6px}
   .farmer-msg-chip,.buyer-message-shortcut{display:none}

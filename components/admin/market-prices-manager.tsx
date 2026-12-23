@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 
 type Price = { id: string; productName: string; category: string; district: string; upazila: string; unit: string; minPrice: number; maxPrice: number; averagePrice: number; source: string; recordedAt: string };
 type Fields = Omit<Price, "id">;
-const categories = ["ধান", "চাল", "গম", "ভুট্টা", "আলু", "পেঁয়াজ", "রসুন", "মরিচ", "শাকসবজি", "ফলমূল", "ডাল", "অন্যান্য ফসল"];
+const categories = ["ধান", "চাল", "গম", "ভুট্টা", "আলু", "পেঁয়াজ", "রসুন", "মরিচ", "শাকসবজি", "ফলমূল", "ডাল", "মাছ ও জলজ", "দুধ ও দুগ্ধজাত", "মসলা", "মাংস ও পোলট্রি", "অন্যান্য ফসল"];
 const empty: Fields = { productName: "", category: "ধান", district: "", upazila: "", unit: "kg", minPrice: 0, maxPrice: 0, averagePrice: 0, source: "", recordedAt: "" };
 
 export default function MarketPricesManager() {

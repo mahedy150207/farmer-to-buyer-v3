@@ -10,7 +10,7 @@ import { getMarketplaceProduct } from "@/services/market-service";
 type Params = Promise<{ slug: string }>;
 const number = (value: number) => new Intl.NumberFormat("bn-BD", { maximumFractionDigits: 2 }).format(value);
 const money = (value: number) => `৳${number(value)}`;
-const fallbacks: Record<string, string> = { ধান: "/images/categories/rice.jpg", চাল: "/images/categories/rice.jpg", গম: "/images/categories/rice.jpg", ভুট্টা: "/images/categories/rice.jpg", আলু: "/images/products/potato.jpg", পেঁয়াজ: "/images/categories/veg.jpg", রসুন: "/images/categories/veg.jpg", মরিচ: "/images/products/chilli.jpg", শাকসবজি: "/images/categories/veg.jpg", ফলমূল: "/images/categories/fruit.jpg", ডাল: "/images/categories/rice.jpg", "অন্যান্য ফসল": "/images/categories/veg.jpg" };
+const fallbacks: Record<string, string> = { ধান: "/images/categories/rice.jpg", চাল: "/images/categories/rice.jpg", গম: "/images/categories/rice.jpg", ভুট্টা: "/images/categories/rice.jpg", আলু: "/images/products/potato.jpg", পেঁয়াজ: "/images/categories/veg.jpg", রসুন: "/images/categories/veg.jpg", মরিচ: "/images/products/chilli.jpg", শাকসবজি: "/images/categories/veg.jpg", ফলমূল: "/images/categories/fruit.jpg", ডাল: "/images/categories/rice.jpg", "মাছ ও জলজ": "/images/categories/fish.jpg", "দুধ ও দুগ্ধজাত": "/images/categories/dairy.jpg", মসলা: "/images/categories/spice.jpg", "মাংস ও পোলট্রি": "/images/categories/meat.jpg", "অন্যান্য ফসল": "/images/categories/veg.jpg" };
 
 export default async function ProductDetail({ params }: { params: Params }) {
   const { slug } = await params;

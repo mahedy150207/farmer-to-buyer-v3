@@ -7,13 +7,13 @@ import CurrentYear from "@/components/landing/current-year";
 import { DataSectionFallback, FeaturedFarmers, FeaturedProducts, MarketplaceStats, TodayMarketPrices } from "@/components/landing/live-sections";
 
 const categories = [
-  { name: "তাজা সবজি", detail: "খেত থেকে সরাসরি", image: "/images/categories/veg.jpg", icon: "✳" },
-  { name: "মৌসুমি ফল", detail: "মৌসুমের সেরা স্বাদ", image: "/images/categories/fruit.jpg", icon: "◉" },
-  { name: "মাছ ও জলজ", detail: "নদী ও ঘেরের তাজা মাছ", image: "/images/categories/fish.jpg", icon: "≈" },
-  { name: "চাল ও শস্য", detail: "দেশি জাতের শস্য", image: "/images/categories/rice.jpg", icon: "⌁" },
-  { name: "দুধ ও দুগ্ধজাত", detail: "খাঁটি ও পুষ্টিকর", image: "/images/categories/dairy.jpg", icon: "◌" },
-  { name: "মসলা", detail: "ঘ্রাণে ও স্বাদে অনন্য", image: "/images/categories/spice.jpg", icon: "✺" },
-  { name: "মাংস ও পোলট্রি", detail: "বিশ্বস্ত খামার থেকে", image: "/images/categories/meat.jpg", icon: "⌖" },
+  { name: "তাজা সবজি", category: "শাকসবজি", detail: "খেত থেকে সরাসরি", image: "/images/categories/veg.jpg", icon: "✳" },
+  { name: "মৌসুমি ফল", category: "ফলমূল", detail: "মৌসুমের সেরা স্বাদ", image: "/images/categories/fruit.jpg", icon: "◉" },
+  { name: "মাছ ও জলজ", category: "মাছ ও জলজ", detail: "নদী ও ঘেরের তাজা মাছ", image: "/images/categories/fish.jpg", icon: "≈" },
+  { name: "চাল ও শস্য", category: "চাল", detail: "দেশি জাতের শস্য", image: "/images/categories/rice.jpg", icon: "⌁" },
+  { name: "দুধ ও দুগ্ধজাত", category: "দুধ ও দুগ্ধজাত", detail: "খাঁটি ও পুষ্টিকর", image: "/images/categories/dairy.jpg", icon: "◌" },
+  { name: "মসলা", category: "মসলা", detail: "ঘ্রাণে ও স্বাদে অনন্য", image: "/images/categories/spice.jpg", icon: "✺" },
+  { name: "মাংস ও পোলট্রি", category: "মাংস ও পোলট্রি", detail: "বিশ্বস্ত খামার থেকে", image: "/images/categories/meat.jpg", icon: "⌖" },
 ];
 
 function Arrow() { return <span className="arrow" aria-hidden="true">↗</span>; }
@@ -53,7 +53,7 @@ export default function Home() {
 
       <section className="section category-section" aria-labelledby="category-title">
         <div className="page-width"><div className="section-heading"><div><span className="eyebrow">পছন্দের পণ্য খুঁজুন</span><h2 id="category-title">ফসলের <em>বিভাগ</em></h2><p>বাংলাদেশের মাঠ, নদী ও খামার থেকে বেছে নিন।</p></div><Link className="text-link" href="/market">সব পণ্য দেখুন <Arrow /></Link></div>
-          <div className="category-grid">{categories.map((category) => <Link href="/market" className="category-card" key={category.name}>
+          <div className="category-grid">{categories.map((category) => <Link href={`/market?category=${encodeURIComponent(category.category)}`} className="category-card" key={category.name}>
             <div className="category-photo"><Image src={category.image} alt={category.name} fill sizes="(max-width: 700px) 50vw, 25vw" /></div><div className="category-icon">{category.icon}</div><div className="category-info"><h3>{category.name}</h3><p>{category.detail}</p></div><span className="category-arrow"><Arrow /></span>
           </Link>)}</div>
         </div>
