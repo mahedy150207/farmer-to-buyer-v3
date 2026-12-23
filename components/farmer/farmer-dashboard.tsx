@@ -30,7 +30,7 @@ function ProductEditor({ product, onClose, onSaved }: { product?: ProductRow; on
     event.preventDefault(); setBusy(true); setError("");
     const form = new FormData(event.currentTarget);
     const payload = { name: form.get("name"), category: form.get("category"), description: form.get("description"), quantity: Number(form.get("quantity")), availableQuantity: Number(form.get("availableQuantity")), unit: form.get("unit"), price: Number(form.get("price")), district: form.get("district"), upazila: form.get("upazila"), harvestDate: form.get("harvestDate"), status: form.get("status") ?? "active", imageIds: images.map((image) => image.id) };
-    try { await api(product ? `/api/farmer/products/${product.id}` : "/api/farmer/products", product ? "PATCH" : "POST", payload); onSaved(product ? "পণ্যের তথ্য আপডেট হয়েছে।" : "নতুন পণ্য যোগ হয়েছে।"); onClose(); }
+    try { await api(product ? `/api/farmer/products/${product.id}` : "/api/farmer/products", product ? "PATCH" : "POST", payload); onSaved(product ? "পণ্যের তথ্য আপডেট হয়েছে।" : "নতুন পণ্য যোগ হয়েছে।"); onClose(); window.location.reload(); }
     catch (saveError) { setError(saveError instanceof Error ? saveError.message : "তথ্য সংরক্ষণ হয়নি।"); }
     finally { setBusy(false); }
   }
