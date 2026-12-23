@@ -10,13 +10,13 @@ function EmptyState({ available, label }: { available: boolean; label: string })
 
 export async function FeaturedProducts() {
   const { available, items } = await getFeaturedProducts();
-  const fallback: Record<string, string> = { সবজি: "/images/products/cauliflower.jpg", শাকসবজি: "/images/products/cauliflower.jpg", ফল: "/images/categories/fruit.jpg", মাছ: "/images/products/fish.jpg", মাংস: "/images/products/beef.jpg", দুগ্ধ: "/images/categories/dairy.jpg", মসলা: "/images/products/chilli.jpg" };
+  const fallback: Record<string, string> = { ধান: "/images/categories/rice.jpg", চাল: "/images/categories/rice.jpg", গম: "/images/categories/rice.jpg", ভুট্টা: "/images/categories/rice.jpg", আলু: "/images/products/potato.jpg", পেঁয়াজ: "/images/categories/veg.jpg", রসুন: "/images/categories/veg.jpg", মরিচ: "/images/products/chilli.jpg", শাকসবজি: "/images/categories/veg.jpg", ফলমূল: "/images/categories/fruit.jpg", ডাল: "/images/categories/rice.jpg", "অন্যান্য ফসল": "/images/categories/veg.jpg", সবজি: "/images/products/cauliflower.jpg", ফল: "/images/categories/fruit.jpg", মাছ: "/images/products/fish.jpg", মাংস: "/images/products/beef.jpg", দুগ্ধ: "/images/categories/dairy.jpg", মসলা: "/images/products/chilli.jpg" };
   return <div className="product-grid">
     {items.length ? items.map((product) => {
-      const image = product.image || fallback[product.category] || "";
+      const image = product.image || fallback[product.category] || "/images/categories/veg.jpg";
       return <article className="product-card" key={product.id}>
-        <div className="product-image">{image ? <img src={image} alt={product.name} loading="lazy" /> : <div className="no-image">🌾<span>ছবি যোগ করা হয়নি</span></div>}<span className="product-badge">তাজা ফসল</span></div>
-        <div className="product-info"><div className="product-category">{product.category}</div><h3>{product.name}</h3><p className="product-location">⌖ {product.district}{product.upazila ? `, ${product.upazila}` : ""}</p><div className="product-bottom"><strong>{money(product.price)} <small>/ {product.unit}</small></strong><Link href={`/market/${encodeURIComponent(product.slug)}`} aria-label={`${product.name} বিস্তারিত দেখুন`}>দেখুন <span aria-hidden="true">↗</span></Link></div></div>
+        <Link href={`/market/${encodeURIComponent(product.slug)}`} className="product-image" aria-label={`${product.name} বিস্তারিত দেখুন`}>{image ? <img src={image} alt={product.name} loading="lazy" /> : <div className="no-image">🌾<span>ছবি যোগ করা হয়নি</span></div>}<span className="product-badge">তাজা ফসল</span></Link>
+        <div className="product-info"><div className="product-category">{product.category}</div><h3><Link href={`/market/${encodeURIComponent(product.slug)}`}>{product.name}</Link></h3><p className="product-location">⌖ {product.district}{product.upazila ? `, ${product.upazila}` : ""}</p><div className="product-bottom"><strong>{money(product.price)} <small>/ {product.unit}</small></strong><Link href={`/market/${encodeURIComponent(product.slug)}`} aria-label={`${product.name} বিস্তারিত দেখুন`}>কিনুন / দেখুন <span aria-hidden="true">↗</span></Link></div></div>
       </article>;
     }) : <EmptyState available={available} label="কোনো পণ্য" />}
   </div>;

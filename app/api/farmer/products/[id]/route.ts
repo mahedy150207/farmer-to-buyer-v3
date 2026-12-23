@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { revalidatePath } from "next/cache";
 import { Types } from "mongoose";
 import { isSameOriginRequest } from "@/lib/csrf";
 import { requireRole } from "@/lib/authorization";
@@ -44,6 +45,8 @@ export async function PATCH(request: NextRequest, { params }: Context) {
   }
   if (set.availableQuantity === 0 && product.status !== "draft" && product.status !== "rejected") set.status = "sold_out";
   const updated = await Product.findOneAndUpdate({ _id: id, farmerId: farmer._id }, { $set: set }, { new: true, runValidators: true });
+  revalidatePath("/");
+  revalidatePath("/market");
   return NextResponse.json({ success: true, status: updated?.status });
 }
 export async function DELETE(request: NextRequest, { params }: Context) {
@@ -57,5 +60,7 @@ export async function DELETE(request: NextRequest, { params }: Context) {
   await Product.deleteOne({ _id: product._id, farmerId: farmer._id });
   const assets = await UploadAsset.find({ _id: { $in: product.imageAssets.map((image) => image.assetId) }, ownerId: farmer._id, folder: "products" });
   await Promise.allSettled(assets.map(async (asset) => { await deleteImage(asset.publicId); await UploadAsset.deleteOne({ _id: asset._id, ownerId: farmer._id }); }));
+  revalidatePath("/");
+  revalidatePath("/market");
   return NextResponse.json({ success: true });
 }

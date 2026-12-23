@@ -3,6 +3,7 @@ import Link from "next/link";
 import SiteNav from "@/components/landing/site-nav";
 import ProductGallery from "@/components/market/product-gallery";
 import ProductContactPanel from "@/components/market/product-contact-panel";
+import ProductOrderPanel from "@/components/market/product-order-panel";
 import { getCurrentUser } from "@/lib/authorization";
 import { getMarketplaceProduct } from "@/services/market-service";
 
@@ -28,6 +29,7 @@ export default async function ProductDetail({ params }: { params: Params }) {
         <div className="detail-facts"><div><span>উপলব্ধ পরিমাণ</span><strong>{number(product.availableQuantity)} {product.unit}</strong></div><div><span>মোট পরিমাণ</span><strong>{number(product.quantity)} {product.unit}</strong></div><div><span>ফসল তোলার সময়</span><strong>{harvest}</strong></div><div><span>অবস্থান</span><strong>{product.district}, {product.upazila}</strong></div></div>
         <section className="detail-farmer"><div className="detail-farmer-avatar">{product.farmer.profileImage ? <img src={product.farmer.profileImage} alt={product.farmer.name} /> : <span>{product.farmer.name.slice(0, 1)}</span>}</div><div><span>এই পণ্যের কৃষক</span><h2>{product.farmer.name}</h2>{product.farmer.farmName && <p>{product.farmer.farmName}</p>}<small>⌖ {product.farmer.district}, {product.farmer.upazila}</small></div><span className="detail-verified">✓ যাচাইকৃত</span></section>
         {product.farmer.description && <p className="farmer-description">{product.farmer.description}</p>}
+        <div className="detail-contact" id="order-product"><h2>সরাসরি অর্ডার করুন</h2>{available ? <ProductOrderPanel productId={product.id} productName={product.name} unit={product.unit} price={product.price} availableQuantity={product.availableQuantity} defaultDistrict={viewer?.district || product.district} defaultUpazila={viewer?.upazila || product.upazila} defaultAddress={viewer?.address || ""} viewerRole={viewer?.role ?? null} loginPath={loginPath} /> : <p className="sold-out-note">এই পণ্যটি আপাতত মজুত নেই।</p>}</div>
         <div className="detail-contact" id="contact-farmer"><h2>কৃষকের সঙ্গে যোগাযোগ</h2>{available ? <ProductContactPanel slug={product.slug} viewerRole={viewer?.role ?? null} loginPath={loginPath} /> : <p className="sold-out-note">এই পণ্যটি আপাতত পাওয়া যাচ্ছে না।</p>}</div>
       </section>
     </div>

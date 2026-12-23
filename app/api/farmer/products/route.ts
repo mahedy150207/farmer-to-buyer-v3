@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { revalidatePath } from "next/cache";
 import { randomUUID } from "node:crypto";
 import { isSameOriginRequest } from "@/lib/csrf";
 import { requireRole } from "@/lib/authorization";
@@ -44,5 +45,7 @@ export async function POST(request: NextRequest) {
   const input = parseInput(raw); if (!input) return NextResponse.json({ error: "সব তথ্য সঠিকভাবে পূরণ করুন।" }, { status: 400 });
   await connectToDatabase(); const imageAssets = await assetsFor(input.imageIds, farmer._id); if (!imageAssets) return NextResponse.json({ error: "শুধু নিজের আপলোড করা পণ্যছবি ব্যবহার করুন।" }, { status: 403 });
   const product = await Product.create({ farmerId: farmer._id, name: input.name, slug: slugFor(input.name), category: input.category, description: input.description, quantity: input.quantity, availableQuantity: input.availableQuantity, unit: input.unit, price: input.price, district: input.district, upazila: input.upazila, harvestDate: input.harvestDate ? new Date(input.harvestDate) : undefined, status: input.status, imageAssets });
+  revalidatePath("/");
+  revalidatePath("/market");
   return NextResponse.json({ success: true, id: product.id }, { status: 201 });
 }

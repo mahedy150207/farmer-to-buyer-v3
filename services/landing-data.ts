@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import Product from "@/models/Product";
 import FarmerProfile from "@/models/FarmerProfile";
@@ -7,14 +8,17 @@ import User from "@/models/User";
 
 export async function getFeaturedProducts() {
   try {
+    await connection();
     await connectToDatabase();
-    const rows = await Product.find({ status: "active", availableQuantity: { $gt: 0 } }).sort({ createdAt: -1 }).limit(4).select("name slug category description imageAssets images price unit district upazila availableQuantity").lean();
-    return { available: true, items: rows.map((item) => ({ id: String(item._id), name: item.name, slug: item.slug, category: item.category, description: item.description, image: item.imageAssets?.[0]?.optimizedUrl || item.images?.[0] || "", price: item.price, unit: item.unit, district: item.district, upazila: item.upazila, availableQuantity: item.availableQuantity })) };
+    const activeFarmers = await User.find({ role: "farmer", accountStatus: "active", isActive: { $ne: false } }).distinct("_id");
+    const rows = await Product.find({ status: "active", availableQuantity: { $gt: 0 }, farmerId: { $in: activeFarmers } }).sort({ createdAt: -1 }).limit(8).select("name slug category description imageAssets images price unit district upazila availableQuantity").lean();
+    return { available: true, items: rows.map((item) => ({ id: String(item._id), name: item.name, slug: item.slug, category: item.category, description: item.description, image: item.imageAssets?.[0]?.secureUrl || item.imageAssets?.[0]?.optimizedUrl || item.images?.[0] || "", price: item.price, unit: item.unit, district: item.district, upazila: item.upazila, availableQuantity: item.availableQuantity })) };
   } catch { return { available: false, items: [] as Array<{ id: string; name: string; slug: string; category: string; description: string; image: string; price: number; unit: string; district: string; upazila: string; availableQuantity: number }> }; }
 }
 
 export async function getFeaturedFarmers() {
   try {
+    await connection();
     await connectToDatabase();
     const users = await User.find({ role: "farmer", accountStatus: "active", isActive: { $ne: false } }).sort({ createdAt: -1 }).limit(4).select("name profileImage district upazila").lean();
     const profiles = await FarmerProfile.find({ userId: { $in: users.map((user) => user._id) } }).lean();
@@ -34,6 +38,7 @@ function bangladeshDayStart() {
 
 export async function getTodayMarketPrices() {
   try {
+    await connection();
     await connectToDatabase();
     const dayStart = bangladeshDayStart();
     const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
@@ -49,6 +54,7 @@ export async function getTodayMarketPrices() {
 
 export async function getMarketplaceStats() {
   try {
+    await connection();
     await connectToDatabase();
     const [products, farmers, orders, districts] = await Promise.all([
       Product.countDocuments({ status: "active", availableQuantity: { $gt: 0 } }),
