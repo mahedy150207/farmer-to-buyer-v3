@@ -32,7 +32,7 @@ export default async function MarketResults({ searchParams }: { searchParams: Pr
       <div className="filter-actions"><button className="market-submit" type="submit">ফলাফল দেখুন <span aria-hidden="true">⌕</span></button><Link className="market-reset" href="/market">ফিল্টার মুছুন</Link></div>
     </form>
     {parsed.errors.length > 0 && <div className="filter-errors" role="alert">{parsed.errors.map((error) => <p key={error}>{error}</p>)}</div>}
-    <div className="market-result-line"><p><strong>{number(data.total)}</strong>টি পণ্য পাওয়া গেছে</p><span>পৃষ্ঠা {number(data.page)} / {number(Math.max(data.totalPages, 1))}</span></div>
+    <div className="market-result-line"><p><strong>{number(data.total)}</strong>টি পণ্য পাওয়া গেছে{data.total > 0 && <span className="market-range"> · দেখানো হচ্ছে {number((data.page - 1) * 12 + 1)}–{number(Math.min(data.page * 12, data.total))}</span>}</p><span>পৃষ্ঠা {number(data.page)} / {number(Math.max(data.totalPages, 1))}</span></div>
     {data.items.length ? <div className="market-grid">{data.items.map((product) => <article className="market-card" key={product.id}>
       <Link href={`/market/${encodeURIComponent(product.slug)}`} className="market-card-image" aria-label={`${product.name} বিস্তারিত দেখুন`}>
         {product.image || fallbackImages[product.category] ? <ProductImage src={product.image || fallbackImages[product.category]} fallback={fallbackImages[product.category] ?? "/images/categories/veg.jpg"} alt={product.name} loading="lazy" /> : <div className="market-no-image">🌾<span>ছবি নেই</span></div>}
@@ -45,9 +45,22 @@ export default async function MarketResults({ searchParams }: { searchParams: Pr
       </div>
     </article>)}</div> : <div className="market-empty"><span>⌕</span><h2>মিলছে না কোনো পণ্য</h2><p>অন্য শব্দ বা ফিল্টার দিয়ে আবার খুঁজে দেখুন।</p><Link className="button button-green" href="/market">সব পণ্য দেখুন</Link></div>}
     {data.totalPages > 1 && <nav className="market-pagination" aria-label="পণ্যের পৃষ্ঠা">
-      {data.page > 1 ? <Link href={pageUrl(filters, data.page - 1)}>← আগের পৃষ্ঠা</Link> : <span />}
-      <span>পৃষ্ঠা {number(data.page)} / {number(data.totalPages)}</span>
-      {data.page < data.totalPages ? <Link href={pageUrl(filters, data.page + 1)}>পরের পৃষ্ঠা →</Link> : <span />}
+      {data.page > 1 ? <Link className="market-page-nav" href={pageUrl(filters, data.page - 1)}>← আগের</Link> : <span className="market-page-nav disabled" aria-disabled="true">← আগের</span>}
+      <div className="market-page-numbers">
+        {Array.from({ length: data.totalPages }, (_, i) => i + 1)
+          .filter((p) => p === 1 || p === data.totalPages || Math.abs(p - data.page) <= 1)
+          .reduce<Array<number | "gap">>((acc, p, idx, arr) => {
+            if (idx > 0 && p - arr[idx - 1] > 1) acc.push("gap");
+            acc.push(p);
+            return acc;
+          }, [])
+          .map((item, idx) => item === "gap"
+            ? <span className="market-page-gap" key={`gap-${idx}`}>…</span>
+            : item === data.page
+              ? <span className="market-page-num active" aria-current="page" key={item}>{number(item)}</span>
+              : <Link className="market-page-num" href={pageUrl(filters, item)} key={item}>{number(item)}</Link>)}
+      </div>
+      {data.page < data.totalPages ? <Link className="market-page-nav" href={pageUrl(filters, data.page + 1)}>পরের →</Link> : <span className="market-page-nav disabled" aria-disabled="true">পরের →</span>}
     </nav>}
   </>;
 }

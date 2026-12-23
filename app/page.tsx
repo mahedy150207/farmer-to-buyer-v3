@@ -48,7 +48,7 @@ export default function Home() {
       <section className="section page-width" id="products">
         <div className="section-heading"><div><span className="eyebrow">খেতের আজকের পসরা</span><h2>তাজা ফসলের <em>বাজার</em></h2><p>কৃষকের কাছ থেকে সরাসরি—আপনার পছন্দের পণ্য খুঁজে নিন।</p></div><Link className="text-link" href="/market">সকল পণ্য দেখুন <Arrow /></Link></div>
         <Suspense fallback={<DataSectionFallback />}><FeaturedProducts /></Suspense>
-        <div className="section-footer-action"><Link className="button button-green" href="/market">সকল পণ্য ও পেজিনেশন দেখুন <Arrow /></Link></div>
+        <div className="section-footer-action"><Link className="button button-green" href="/market">সকল পণ্য <Arrow /></Link></div>
       </section>
 
       <section className="section category-section" aria-labelledby="category-title">
