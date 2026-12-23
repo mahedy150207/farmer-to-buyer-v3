@@ -9,6 +9,23 @@ export type MarketSort = "latest" | "price-asc" | "price-desc";
 export type MarketFilters = { q: string; category: ProductCategory | ""; district: string; upazila: string; minPrice?: number; maxPrice?: number; minQuantity?: number; sort: MarketSort; page: number };
 export const MARKET_PAGE_SIZE = 12;
 
+function usableImageUrl(value?: string) {
+  if (!value?.trim()) return "";
+  const url = value.trim();
+  if (/^http:\/\/res\.cloudinary\.com\//i.test(url)) return url.replace(/^http:/i, "https:");
+  return url;
+}
+
+function productImageUrl(image?: { secureUrl?: string; optimizedUrl?: string }) {
+  return usableImageUrl(image?.secureUrl) || usableImageUrl(image?.optimizedUrl);
+}
+
+function productImageUrls(imageAssets?: Array<{ secureUrl?: string; optimizedUrl?: string }>, legacyImages?: string[]) {
+  const urls = (imageAssets ?? []).map(productImageUrl).filter(Boolean);
+  if (urls.length) return urls;
+  return (legacyImages ?? []).map(usableImageUrl).filter(Boolean);
+}
+
 type SearchParams = Record<string, string | string[] | undefined>;
 const one = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] ?? "" : value ?? "";
 const validLocation = (value: string) => value.trim().slice(0, 100);
@@ -87,7 +104,7 @@ export async function getMarketplaceData(filters: MarketFilters) {
       const farmer = item.farmer as { _id: unknown; name?: string; profileImage?: string };
       const imageAssets = item.imageAssets as Array<{ publicId: string; secureUrl: string; optimizedUrl: string }> | undefined;
       const images = item.images as string[] | undefined;
-      return { id: String(item._id), name: String(item.name), slug: String(item.slug), category: String(item.category), description: String(item.description ?? ""), image: imageAssets?.[0]?.optimizedUrl ?? images?.[0] ?? "", price: Number(item.price), quantity: Number(item.quantity), availableQuantity: Number(item.availableQuantity), unit: String(item.unit), district: String(item.district), upazila: String(item.upazila), status: String(item.status), farmer: { id: String(farmer._id), name: farmer.name ?? "", profileImage: farmer.profileImage ?? "" } };
+      return { id: String(item._id), name: String(item.name), slug: String(item.slug), category: String(item.category), description: String(item.description ?? ""), image: productImageUrl(imageAssets?.[0]) || usableImageUrl(images?.[0]), price: Number(item.price), quantity: Number(item.quantity), availableQuantity: Number(item.availableQuantity), unit: String(item.unit), district: String(item.district), upazila: String(item.upazila), status: String(item.status), farmer: { id: String(farmer._id), name: farmer.name ?? "", profileImage: farmer.profileImage ?? "" } };
     }),
     total, totalPages, page, districts: districts.filter((value): value is string => typeof value === "string").sort((a, b) => a.localeCompare(b, "bn")),
     upazilas: upazilas.filter((value): value is string => typeof value === "string").sort((a, b) => a.localeCompare(b, "bn")),
@@ -101,11 +118,11 @@ export async function getMarketplaceProduct(slug: string) {
   const farmer = product.farmerId as unknown as { _id: unknown; name?: string; profileImage?: string; role?: string; accountStatus?: string; isActive?: boolean; isEmailVerified?: boolean; district?: string; upazila?: string };
   if (farmer.role !== "farmer" || farmer.accountStatus !== "active" || farmer.isActive === false) return null;
   const profile = await FarmerProfile.findOne({ userId: farmer._id }).select("farmName farmAddress district upazila farmingExperience description verificationStatus").lean();
-  const assetImages = product.imageAssets?.map((image) => ({ url: image.optimizedUrl, alt: product.name })) ?? [];
-  const legacyImages = product.images?.map((url) => ({ url, alt: product.name })) ?? [];
+  const urls = productImageUrls(product.imageAssets, product.images);
+  const images = urls.map((url) => ({ url, alt: product.name }));
   return {
     id: String(product._id), name: product.name, slug: product.slug, category: product.category, description: product.description,
-    images: assetImages.length ? assetImages : legacyImages, price: product.price, quantity: product.quantity, availableQuantity: product.availableQuantity, unit: product.unit,
+    images, price: product.price, quantity: product.quantity, availableQuantity: product.availableQuantity, unit: product.unit,
     district: product.district, upazila: product.upazila, harvestDate: product.harvestDate?.toISOString() ?? null, status: product.status,
     farmer: { id: String(farmer._id), name: farmer.name ?? "", profileImage: farmer.profileImage ?? "", district: profile?.district ?? farmer.district ?? product.district, upazila: profile?.upazila ?? farmer.upazila ?? product.upazila, farmName: profile?.farmName ?? "", farmAddress: profile?.farmAddress ?? "", farmingExperience: profile?.farmingExperience ?? 0, description: profile?.description ?? "" },
   };

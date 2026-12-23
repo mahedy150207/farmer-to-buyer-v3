@@ -1,4 +1,5 @@
 import Link from "next/link";
+import ProductImage from "@/components/market/product-image";
 import { PRODUCT_CATEGORIES, getMarketplaceData, parseMarketFilters, type MarketFilters } from "@/services/market-service";
 
 type SearchParams = Record<string, string | string[] | undefined>;
@@ -34,7 +35,7 @@ export default async function MarketResults({ searchParams }: { searchParams: Pr
     <div className="market-result-line"><p><strong>{number(data.total)}</strong>টি পণ্য পাওয়া গেছে</p><span>পৃষ্ঠা {number(data.page)} / {number(Math.max(data.totalPages, 1))}</span></div>
     {data.items.length ? <div className="market-grid">{data.items.map((product) => <article className="market-card" key={product.id}>
       <Link href={`/market/${encodeURIComponent(product.slug)}`} className="market-card-image" aria-label={`${product.name} বিস্তারিত দেখুন`}>
-        {product.image || fallbackImages[product.category] ? <img src={product.image || fallbackImages[product.category]} alt={product.name} loading="lazy" /> : <div className="market-no-image">🌾<span>ছবি নেই</span></div>}
+        {product.image || fallbackImages[product.category] ? <ProductImage src={product.image || fallbackImages[product.category]} fallback={fallbackImages[product.category] ?? "/images/categories/veg.jpg"} alt={product.name} loading="lazy" /> : <div className="market-no-image">🌾<span>ছবি নেই</span></div>}
         <span className="market-available">{product.availableQuantity > 0 ? "পাওয়া যাচ্ছে" : "মজুত শেষ"}</span>
       </Link>
       <div className="market-card-content"><div className="market-card-kicker"><span>{product.category}</span><span>⌖ {product.district}, {product.upazila}</span></div><h2><Link href={`/market/${encodeURIComponent(product.slug)}`}>{product.name}</Link></h2>
