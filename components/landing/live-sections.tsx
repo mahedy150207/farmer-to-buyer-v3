@@ -25,10 +25,15 @@ export async function FeaturedProducts() {
 export async function FeaturedFarmers() {
   const { available, items } = await getFeaturedFarmers();
   return <div className="farmer-grid">
-    {items.length ? items.map((farmer) => <article className="farmer-card" key={farmer.id}>
+    {items.length ? items.map((farmer) => <Link href={`/farmers/${farmer.id}`} className="farmer-card" key={farmer.id} aria-label={`${farmer.name}-এর বিস্তারিত প্রোফাইল দেখুন`}>
       {farmer.image ? <img className="farmer-photo" src={farmer.image} alt={farmer.name} loading="lazy" /> : <div className="farmer-initial" aria-hidden="true">{farmer.name.slice(0, 1)}</div>}
-      <div className="farmer-details"><h3>{farmer.name}</h3><p>{farmer.farmName}</p><div className="farmer-meta"><span>⌖ {farmer.district}</span>{farmer.experience ? <span>{number(farmer.experience)} বছরের অভিজ্ঞতা</span> : null}</div></div>
-    </article>) : <EmptyState available={available} label="কৃষক" />}
+      <div className="farmer-details">
+        <span className="verified-pill"><span>✓</span> প্রোফাইল দেখুন</span>
+        <h3>{farmer.name}</h3>
+        <p>{farmer.farmName || "কৃষি খামার"}</p>
+        <div className="farmer-meta"><span>⌖ {farmer.district}</span>{farmer.experience ? <span>{number(farmer.experience)} বছরের অভিজ্ঞতা</span> : <span>বিস্তারিত ↗</span>}</div>
+      </div>
+    </Link>) : <EmptyState available={available} label="কৃষক" />}
   </div>;
 }
 

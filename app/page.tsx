@@ -33,7 +33,7 @@ export default function Home() {
             <div className="hero-actions"><Link className="button button-yellow" href="/register/farmer">ফসল বিক্রি করুন <Arrow /></Link><Link className="button button-outline" href="#products">ফসল কিনুন <Arrow /></Link></div>
             <div className="hero-trust"><span className="trust-avatars"><b>ক</b><b>ক</b><b>ক</b></span><span><strong>বিশ্বাসের বাজার, সবার জন্য</strong><small>কৃষক থেকে আপনার দোরগোড়ায়</small></span></div>
           </div>
-          <div className="hero-note"><span className="note-icon">✳</span><span><strong>তাজা ফসল</strong><small>সরাসরি কৃষকের খেত থেকে</small></span><Arrow /></div>
+          <Link href="/market" className="hero-note"><span className="note-icon">✳</span><span><strong>তাজা ফসল</strong><small>সরাসরি কৃষকের খেত থেকে</small></span><Arrow /></Link>
         </div>
         <Link className="scroll-cue" href="#products"><span /> নিচে দেখুন</Link>
       </section>
