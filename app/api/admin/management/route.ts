@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { Types } from "mongoose";
 import { AuthorizationError, requireRole } from "@/lib/authorization";
 import { isSameOriginRequest } from "@/lib/csrf";
@@ -135,6 +136,8 @@ export async function PATCH(request: NextRequest) {
     if (action === "approve" && product.availableQuantity <= 0) return bad("মজুত না থাকায় পণ্যটি প্রকাশ করা যাচ্ছে না।", 409);
     await Product.updateOne({ _id: id }, { $set: { status: action === "approve" ? "active" : "rejected" } });
     await recordAdminActivity(admin, `product.${action}`, "Product", id, request);
+    revalidatePath("/");
+    revalidatePath("/market");
     return NextResponse.json({ success: true });
   }
   if (resource === "orders") {
