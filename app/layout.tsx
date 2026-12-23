@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import LanguageSwitcher from "@/components/shared/language-switcher";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="bn" className="h-full antialiased">
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">{children}<LanguageSwitcher /></body>
     </html>
   );
 }

@@ -11,7 +11,7 @@ import { PRODUCT_CATEGORIES } from "@/services/market-service";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 type Context = { params: Promise<{ id: string }> };
-const units = ["kg", "মন", "বস্তা", "টন"];
+const units = ["kg", "মন", "বস্তা", "টন", "পিস"];
 export async function PATCH(request: NextRequest, { params }: Context) {
   if (!isSameOriginRequest(request)) return NextResponse.json({ error: "অনুরোধ গ্রহণ করা যায়নি।" }, { status: 403 });
   let farmer; try { farmer = await requireRole("farmer"); } catch { return NextResponse.json({ error: "অনুমতি নেই।" }, { status: 401 }); }

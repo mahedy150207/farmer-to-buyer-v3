@@ -8,7 +8,7 @@ import UploadAsset from "@/models/UploadAsset";
 import { PRODUCT_CATEGORIES } from "@/services/market-service";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
-const units = ["kg", "মন", "বস্তা", "টন"];
+const units = ["kg", "মন", "বস্তা", "টন", "পিস"];
 type ProductInput = { name: string; category: string; description: string; quantity: number; availableQuantity: number; unit: string; price: number; district: string; upazila: string; harvestDate?: string; status?: string; imageIds: string[] };
 function parseInput(value: unknown): ProductInput | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
