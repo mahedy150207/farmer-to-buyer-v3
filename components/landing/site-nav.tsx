@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
 const links = [
-  ["হোম", "/"], ["ফসল বাজার", "/market"], ["বাজারদর", "/prices"],
+  ["হোম", "/"], ["সকল পণ্য", "/market"], ["বাজারদর", "/prices"],
   ["কৃষক", "/farmers"], ["আমাদের কথা", "/#about"],
 ];
 

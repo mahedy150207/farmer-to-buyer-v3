@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
       const reserved = await Product.findOneAndUpdate({ _id: product._id, farmerId: farmer._id, status: "active", availableQuantity: { $gte: quantity } }, { $inc: { availableQuantity: -quantity } }, { new: true, ...(session ? { session } : {}) }).select("availableQuantity");
       if (!reserved) throw new Error("INSUFFICIENT_STOCK");
       reservedQuantity = quantity;
-      const [newOrder] = await Order.create([{ buyerId: buyer._id, farmerId: farmer._id, orderNumber, status: "pending", subtotal, deliveryFee: 0, total: subtotal, deliveryAddress: address, district, upazila, notes, statusHistory: [{ status: "pending", actorId: buyer._id, note: "ক্রেতা ক্রয় অনুরোধ পাঠিয়েছেন" }] }], session ? { session } : {});
+      const [newOrder] = await Order.create([{ buyerId: buyer._id, farmerId: farmer._id, orderNumber, status: "pending", subtotal, deliveryFee: 0, total: subtotal, currency: "BDT", paymentStatus: "unpaid", paymentProvider: "cash_on_delivery", deliveryAddress: address, district, upazila, notes, statusHistory: [{ status: "pending", actorId: buyer._id, note: "ক্রেতা ক্যাশ অন ডেলিভারি অর্ডার পাঠিয়েছেন" }] }], session ? { session } : {});
       if (acceptedOffer) {
         const claimedOffer = await Message.findOneAndUpdate({ _id: acceptedOffer._id, "offer.status": "accepted", "offer.orderId": { $exists: false } }, { $set: { "offer.orderId": newOrder._id } }, { new: true, ...(session ? { session } : {}) });
         if (!claimedOffer) throw new Error("OFFER_ALREADY_USED");

@@ -46,13 +46,14 @@ export default function Home() {
       </section>
 
       <section className="section page-width" id="products">
-        <div className="section-heading"><div><span className="eyebrow">খেতের আজকের পসরা</span><h2>তাজা ফসলের <em>বাজার</em></h2><p>কৃষকের কাছ থেকে সরাসরি—আপনার পছন্দের পণ্য খুঁজে নিন।</p></div><Link className="text-link" href="/register/buyer">বাজারে যোগ দিন <Arrow /></Link></div>
+        <div className="section-heading"><div><span className="eyebrow">খেতের আজকের পসরা</span><h2>তাজা ফসলের <em>বাজার</em></h2><p>কৃষকের কাছ থেকে সরাসরি—আপনার পছন্দের পণ্য খুঁজে নিন।</p></div><Link className="text-link" href="/market">সকল পণ্য দেখুন <Arrow /></Link></div>
         <Suspense fallback={<DataSectionFallback />}><FeaturedProducts /></Suspense>
+        <div className="section-footer-action"><Link className="button button-green" href="/market">সকল পণ্য ও পেজিনেশন দেখুন <Arrow /></Link></div>
       </section>
 
       <section className="section category-section" aria-labelledby="category-title">
-        <div className="page-width"><div className="section-heading"><div><span className="eyebrow">পছন্দের পণ্য খুঁজুন</span><h2 id="category-title">ফসলের <em>বিভাগ</em></h2><p>বাংলাদেশের মাঠ, নদী ও খামার থেকে বেছে নিন।</p></div><Link className="text-link" href="#products">সব পণ্য দেখুন <Arrow /></Link></div>
-          <div className="category-grid">{categories.map((category) => <Link href="#products" className="category-card" key={category.name}>
+        <div className="page-width"><div className="section-heading"><div><span className="eyebrow">পছন্দের পণ্য খুঁজুন</span><h2 id="category-title">ফসলের <em>বিভাগ</em></h2><p>বাংলাদেশের মাঠ, নদী ও খামার থেকে বেছে নিন।</p></div><Link className="text-link" href="/market">সব পণ্য দেখুন <Arrow /></Link></div>
+          <div className="category-grid">{categories.map((category) => <Link href="/market" className="category-card" key={category.name}>
             <div className="category-photo"><Image src={category.image} alt={category.name} fill sizes="(max-width: 700px) 50vw, 25vw" /></div><div className="category-icon">{category.icon}</div><div className="category-info"><h3>{category.name}</h3><p>{category.detail}</p></div><span className="category-arrow"><Arrow /></span>
           </Link>)}</div>
         </div>

@@ -1,4 +1,5 @@
 import { getFeaturedFarmers, getFeaturedProducts, getMarketplaceStats, getTodayMarketPrices } from "@/services/landing-data";
+import Link from "next/link";
 
 const number = (value: number) => new Intl.NumberFormat("bn-BD").format(value);
 const money = (value: number) => `৳${number(value)}`;
@@ -15,7 +16,7 @@ export async function FeaturedProducts() {
       const image = product.image || fallback[product.category] || "";
       return <article className="product-card" key={product.id}>
         <div className="product-image">{image ? <img src={image} alt={product.name} loading="lazy" /> : <div className="no-image">🌾<span>ছবি যোগ করা হয়নি</span></div>}<span className="product-badge">তাজা ফসল</span></div>
-        <div className="product-info"><div className="product-category">{product.category}</div><h3>{product.name}</h3><p className="product-location">⌖ {product.district}{product.upazila ? `, ${product.upazila}` : ""}</p><div className="product-bottom"><strong>{money(product.price)} <small>/ {product.unit}</small></strong><a href="/login" aria-label={`${product.name} কিনতে লগইন করুন`}>দেখুন <span aria-hidden="true">↗</span></a></div></div>
+        <div className="product-info"><div className="product-category">{product.category}</div><h3>{product.name}</h3><p className="product-location">⌖ {product.district}{product.upazila ? `, ${product.upazila}` : ""}</p><div className="product-bottom"><strong>{money(product.price)} <small>/ {product.unit}</small></strong><Link href={`/market/${encodeURIComponent(product.slug)}`} aria-label={`${product.name} বিস্তারিত দেখুন`}>দেখুন <span aria-hidden="true">↗</span></Link></div></div>
       </article>;
     }) : <EmptyState available={available} label="কোনো পণ্য" />}
   </div>;
