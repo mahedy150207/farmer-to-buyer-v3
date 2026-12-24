@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import ImageUploader, { type UploadedImage } from "@/components/shared/image-uploader";
+import { parseBengaliNumber, sanitizeDecimalInput } from "@/lib/bengali-number";
 import type { getFarmerDashboardData } from "@/services/farmer-dashboard-service";
 
 type DashboardData = Awaited<ReturnType<typeof getFarmerDashboardData>>;
@@ -26,19 +27,28 @@ async function api(url: string, method: string, body?: unknown) {
 function ProductEditor({ product, onClose, onSaved }: { product?: ProductRow; onClose: () => void; onSaved: (message: string) => void }) {
   const router = useRouter();
   const [images, setImages] = useState<UploadedImage[]>(product?.images ?? []);
+  const [quantity, setQuantity] = useState(product ? String(product.quantity) : "");
+  const [availableQuantity, setAvailableQuantity] = useState(product ? String(product.availableQuantity) : "");
+  const [price, setPrice] = useState(product ? String(product.price) : "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError("");
+    const qtyNum = parseBengaliNumber(quantity);
+    const availNum = parseBengaliNumber(availableQuantity);
+    const priceNum = parseBengaliNumber(price);
+    if (!Number.isFinite(qtyNum) || qtyNum <= 0) { setError("মোট পরিমাণ শূন্যের বেশি সংখ্যা দিন (বাংলা বা ইংরেজি)।"); setBusy(false); return; }
+    if (!Number.isFinite(availNum) || availNum < 0 || availNum > qtyNum) { setError("উপলব্ধ পরিমাণ ০ থেকে মোট পরিমাণের মধ্যে দিন।"); setBusy(false); return; }
+    if (!Number.isFinite(priceNum) || priceNum <= 0) { setError("দাম শূন্যের বেশি সংখ্যা দিন (বাংলা বা ইংরেজি)।"); setBusy(false); return; }
     const form = new FormData(event.currentTarget);
-    const payload = { name: form.get("name"), category: form.get("category"), description: form.get("description"), quantity: Number(form.get("quantity")), availableQuantity: Number(form.get("availableQuantity")), unit: form.get("unit"), price: Number(form.get("price")), district: form.get("district"), upazila: form.get("upazila"), harvestDate: form.get("harvestDate"), status: form.get("status") ?? "active", imageIds: images.map((image) => image.id) };
+    const payload = { name: form.get("name"), category: form.get("category"), description: form.get("description"), quantity: qtyNum, availableQuantity: availNum, unit: form.get("unit"), price: priceNum, district: form.get("district"), upazila: form.get("upazila"), harvestDate: form.get("harvestDate"), status: form.get("status") ?? "active", imageIds: images.map((image) => image.id) };
     try { await api(product ? `/api/farmer/products/${product.id}` : "/api/farmer/products", product ? "PATCH" : "POST", payload); onSaved(product ? "পণ্যের তথ্য আপডেট হয়েছে।" : "নতুন পণ্য যোগ হয়েছে।"); onClose(); router.refresh(); }
     catch (saveError) { setError(saveError instanceof Error ? saveError.message : "তথ্য সংরক্ষণ হয়নি।"); }
     finally { setBusy(false); }
   }
   return <div className="farmer-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section className="farmer-modal" role="dialog" aria-modal="true" aria-labelledby="product-form-title"><header><div><span className="farmer-eyebrow">ফসল বাজার</span><h2 id="product-form-title">{product ? "পণ্যের তথ্য পরিবর্তন" : "নতুন পণ্য যোগ করুন"}</h2></div><button type="button" className="farmer-icon-btn" aria-label="বন্ধ করুন" onClick={onClose}>×</button></header>
     <form onSubmit={save} className="farmer-product-form"><label>পণ্যের নাম<input required maxLength={160} name="name" defaultValue={product?.name} placeholder="যেমন: দেশি লাল আলু" /></label><div className="farmer-form-row"><label>বিভাগ<select name="category" defaultValue={product?.category ?? categories[0]}>{categories.map((item) => <option key={item}>{item}</option>)}</select></label><label>একক<select name="unit" defaultValue={product?.unit ?? "kg"}>{units.map((item) => <option key={item} value={item}>{item}</option>)}</select></label></div><label>পণ্যের বিবরণ<textarea required name="description" maxLength={5000} rows={4} defaultValue={product?.description} placeholder="ফসলের ধরন, গুণমান ও অন্যান্য তথ্য লিখুন" /></label>
-      <div className="farmer-form-row"><label>মোট পরিমাণ<input required type="number" min="0.01" step="0.01" name="quantity" defaultValue={product?.quantity ?? ""} /></label><label>বিক্রির জন্য উপলব্ধ<input required type="number" min="0" step="0.01" name="availableQuantity" defaultValue={product?.availableQuantity ?? ""} /></label><label>প্রত্যাশিত দাম (প্রতি একক)<input required type="number" min="0.01" step="0.01" name="price" defaultValue={product?.price ?? ""} /></label></div>
+      <div className="farmer-form-row"><label>মোট পরিমাণ<input required type="text" inputMode="decimal" name="quantity" value={quantity} onChange={(event) => setQuantity(sanitizeDecimalInput(event.target.value))} placeholder="যেমন: ১০০ বা 100" /></label><label>বিক্রির জন্য উপলব্ধ<input required type="text" inputMode="decimal" name="availableQuantity" value={availableQuantity} onChange={(event) => setAvailableQuantity(sanitizeDecimalInput(event.target.value))} placeholder="যেমন: ১০০ বা 100" /></label><label>প্রত্যাশিত দাম (প্রতি একক)<input required type="text" inputMode="decimal" name="price" value={price} onChange={(event) => setPrice(sanitizeDecimalInput(event.target.value))} placeholder="যেমন: ৫০ বা 50" /></label></div>
       <div className="farmer-form-row"><label>জেলা<input required maxLength={100} name="district" defaultValue={product?.district} /></label><label>উপজেলা<input required maxLength={100} name="upazila" defaultValue={product?.upazila} /></label><label>ফসল তোলার তারিখ<input type="date" name="harvestDate" defaultValue={product?.harvestDate?.slice(0, 10) ?? ""} /></label></div><label>পণ্যের অবস্থা<select name="status" defaultValue={product?.status === "inactive" ? "inactive" : "active"}><option value="active">বিক্রির জন্য সক্রিয়</option><option value="inactive">সাময়িক বন্ধ</option></select></label><div className="farmer-upload-label"><strong>পণ্যের ছবি</strong><span>সর্বোচ্চ ৮টি ছবি</span></div><ImageUploader folder="products" maxFiles={8} initialImages={product?.images} onImagesChange={setImages} />{error && <p className="farmer-error" role="alert">{error}</p>}<footer><button type="button" className="farmer-secondary-btn" onClick={onClose}>ফিরে যান</button><button disabled={busy} className="farmer-primary-btn">{busy ? "সংরক্ষণ হচ্ছে…" : product ? "পরিবর্তন সংরক্ষণ" : "পণ্য যোগ করুন"}</button></footer>
     </form></section></div>;
 }

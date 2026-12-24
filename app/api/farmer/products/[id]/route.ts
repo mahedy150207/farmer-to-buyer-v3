@@ -9,6 +9,7 @@ import OrderItem from "@/models/OrderItem";
 import UploadAsset from "@/models/UploadAsset";
 import { deleteImage } from "@/services/cloudinary-service";
 import { PRODUCT_CATEGORIES } from "@/services/market-service";
+import { parseBengaliNumber } from "@/lib/bengali-number";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 type Context = { params: Promise<{ id: string }> };
@@ -26,7 +27,7 @@ export async function PATCH(request: NextRequest, { params }: Context) {
   for (const key of ["name", "description", "district", "upazila"] as const) if (typeof body[key] === "string") set[key] = body[key].trim();
   if ((set.name !== undefined && (!set.name || String(set.name).length > 160)) || (set.description !== undefined && (!set.description || String(set.description).length > 5000)) || ["district", "upazila"].some((key) => set[key] !== undefined && (!set[key] || String(set[key]).length > 100))) return NextResponse.json({ error: "প্রয়োজনীয় তথ্য খালি বা অনুমোদিত সীমার বাইরে।" }, { status: 400 });
   if (body.category !== undefined) { if (typeof body.category !== "string" || !(PRODUCT_CATEGORIES as readonly string[]).includes(body.category)) return NextResponse.json({ error: "পণ্যের বিভাগ সঠিক নয়।" }, { status: 400 }); set.category = body.category; }
-  for (const key of ["quantity", "availableQuantity", "price"] as const) if (body[key] !== undefined) { const value = Number(body[key]); if (!Number.isFinite(value) || value < 0 || value > 1_000_000_000 || ((key === "quantity" || key === "price") && value <= 0)) return NextResponse.json({ error: "পরিমাণ বা দাম সঠিক নয়।" }, { status: 400 }); set[key] = value; }
+  for (const key of ["quantity", "availableQuantity", "price"] as const) if (body[key] !== undefined) { const value = parseBengaliNumber(body[key]); if (!Number.isFinite(value) || value < 0 || value > 1_000_000_000 || ((key === "quantity" || key === "price") && value <= 0)) return NextResponse.json({ error: "পরিমাণ বা দাম সঠিক নয়।" }, { status: 400 }); set[key] = value; }
   if (Number(set.availableQuantity ?? product.availableQuantity) > Number(set.quantity ?? product.quantity)) return NextResponse.json({ error: "উপলব্ধ পরিমাণ মোট পরিমাণের চেয়ে বেশি হতে পারে না।" }, { status: 400 });
   if (body.unit !== undefined) { if (typeof body.unit !== "string" || !units.includes(body.unit)) return NextResponse.json({ error: "একক সঠিক নয়।" }, { status: 400 }); set.unit = body.unit; }
   if (body.harvestDate !== undefined) { if (typeof body.harvestDate !== "string" || (body.harvestDate && !Number.isFinite(Date.parse(body.harvestDate)))) return NextResponse.json({ error: "ফসল তোলার তারিখ সঠিক নয়।" }, { status: 400 }); set.harvestDate = body.harvestDate ? new Date(body.harvestDate) : undefined; }

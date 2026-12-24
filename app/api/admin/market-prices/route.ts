@@ -5,6 +5,7 @@ import { connectToDatabase } from "@/lib/mongodb";
 import MarketPrice from "@/models/MarketPrice";
 import { PRODUCT_CATEGORIES } from "@/services/market-service";
 import { recordAdminActivity } from "@/services/admin-audit";
+import { parseBengaliNumber } from "@/lib/bengali-number";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 function auth(error: unknown) { if (error instanceof AuthorizationError) return NextResponse.json({ error: "অ্যাডমিন প্রবেশাধিকার প্রয়োজন।" }, { status: error.status }); throw error; }
@@ -17,7 +18,7 @@ function parseRecord(value: unknown) {
   const upazila = typeof body.upazila === "string" ? body.upazila.trim() : "";
   const source = typeof body.source === "string" ? body.source.trim() : "";
   const unit = typeof body.unit === "string" ? body.unit : "";
-  const minPrice = Number(body.minPrice); const maxPrice = Number(body.maxPrice); const averagePrice = Number(body.averagePrice);
+  const minPrice = parseBengaliNumber(body.minPrice); const maxPrice = parseBengaliNumber(body.maxPrice); const averagePrice = parseBengaliNumber(body.averagePrice);
   const recordedAt = typeof body.recordedAt === "string" ? new Date(body.recordedAt) : new Date(Number.NaN);
   if (!productName || productName.length > 160 || !(PRODUCT_CATEGORIES as readonly string[]).includes(category) || !district || district.length > 100 || !upazila || upazila.length > 100 || !source || source.length > 200 || !["kg", "মন", "বস্তা", "টন", "পিস"].includes(unit) || ![minPrice, maxPrice, averagePrice].every((price) => Number.isFinite(price) && price >= 0 && price <= 1_000_000_000) || minPrice > averagePrice || averagePrice > maxPrice || !Number.isFinite(recordedAt.getTime()) || recordedAt.getTime() > Date.now() + 60_000) return null;
   return { productName, category, district, upazila, source, unit, minPrice, maxPrice, averagePrice, recordedAt };

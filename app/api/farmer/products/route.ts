@@ -7,6 +7,7 @@ import { connectToDatabase } from "@/lib/mongodb";
 import Product from "@/models/Product";
 import UploadAsset from "@/models/UploadAsset";
 import { PRODUCT_CATEGORIES } from "@/services/market-service";
+import { parseBengaliNumber } from "@/lib/bengali-number";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 const units = ["kg", "মন", "বস্তা", "টন", "পিস"];
@@ -15,7 +16,7 @@ function parseInput(value: unknown): ProductInput | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const body = value as Record<string, unknown>;
   const text = (key: string, max: number) => typeof body[key] === "string" ? (body[key] as string).trim().slice(0, max) : "";
-  const number = (key: string) => typeof body[key] === "number" ? body[key] as number : Number(body[key]);
+  const number = (key: string) => parseBengaliNumber(body[key]);
   const name = text("name", 160), category = text("category", 100), description = text("description", 5000), unit = text("unit", 20), district = text("district", 100), upazila = text("upazila", 100);
   const quantity = number("quantity"), availableQuantity = number("availableQuantity"), price = number("price");
   const imageIds = Array.isArray(body.imageIds) ? body.imageIds.filter((id): id is string => typeof id === "string").slice(0, 8) : [];
