@@ -46,7 +46,12 @@ export async function getFarmerDashboardData() {
       const latest = messageByConversation.get(String(conversation._id));
       return { id: String(conversation._id), buyerName: participant?.name ?? "ক্রেতা", buyerImage: participant?.profileImage ?? "", buyerPhone: participant?.phone ?? "", buyerEmail: participant?.email ?? "", productName: product?.name ?? "পণ্য সম্পর্কে", productSlug: product?.slug ?? "", lastMessage: latest?.body ?? "", lastMessageAt: iso(latest?.createdAt) };
     }),
-    notifications: notifications.map((item) => ({ id: String(item._id), title: item.title, body: item.body, link: item.link ?? "", read: Boolean(item.readAt), createdAt: iso(item.createdAt) })),
+    notifications: notifications.map((item) => {
+      const meta = item.metadata && typeof item.metadata === "object" ? item.metadata as Record<string, unknown> : null;
+      const conversationId = typeof meta?.conversationId === "string" && /^[a-f\d]{24}$/i.test(meta.conversationId) ? meta.conversationId : "";
+      const link = conversationId ? `/messages?conversation=${conversationId}` : (item.link || (item.type.includes("order") ? "/farmer/dashboard#orders" : item.type.includes("message") || item.type.includes("offer") || item.type.includes("inquiry") ? "/messages" : ""));
+      return { id: String(item._id), title: item.title, body: item.body, link, read: Boolean(item.readAt), createdAt: iso(item.createdAt) };
+    }),
     profile: profile ? { farmName: profile.farmName, farmAddress: profile.farmAddress, district: profile.district, upazila: profile.upazila, farmingExperience: profile.farmingExperience, description: profile.description ?? "", verificationStatus: profile.verificationStatus } : null,
     salesByMonth: salesByMonth.map((item) => ({ month: `${item._id.year}-${String(item._id.month).padStart(2, "0")}`, total: item.total, count: item.count })),
   };

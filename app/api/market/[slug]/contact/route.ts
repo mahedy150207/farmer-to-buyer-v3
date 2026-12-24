@@ -35,6 +35,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
   if (!conversation) conversation = await Conversation.create({ participants: [buyer._id, farmer._id], productId: product._id, status: "open" });
   const message = await Message.create({ conversationId: conversation._id, senderId: buyer._id, recipientId: farmer._id, body: messageText, kind: "inquiry" });
   await Conversation.updateOne({ _id: conversation._id }, { $set: { lastMessageId: message._id, lastMessageAt: message.createdAt } });
-  await Notification.create({ userId: farmer._id, type: "new_inquiry", title: "ক্রেতার নতুন পণ্য জিজ্ঞাসা", body: messageText.slice(0, 180), link: "/farmer/dashboard#messages", metadata: { conversationId: String(conversation._id), messageId: String(message._id), productId: String(product._id) } }).catch(() => undefined);
+  await Notification.create({ userId: farmer._id, type: "new_inquiry", title: "ক্রেতার নতুন পণ্য জিজ্ঞাসা", body: messageText.slice(0, 180), link: `/messages?conversation=${conversation._id}`, metadata: { conversationId: String(conversation._id), messageId: String(message._id), productId: String(product._id) } }).catch(() => undefined);
   return NextResponse.json({ success: true, conversationId: conversation.id }, { status: 201 });
 }

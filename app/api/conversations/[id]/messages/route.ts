@@ -57,6 +57,6 @@ export async function POST(request: NextRequest, { params }: Context) {
   }
   const message = await Message.create({ conversationId: result.conversation._id, senderId: result.user._id, recipientId: recipient._id, body: text, kind, ...(offer ? { offer } : {}) });
   await Conversation.updateOne({ _id: result.conversation._id, participants: result.user._id }, { $set: { lastMessageId: message._id, lastMessageAt: message.createdAt } });
-  await Notification.create({ userId: recipient._id, type: kind === "offer" ? "purchase_offer" : "new_message", title: kind === "offer" ? "নতুন মূল্য প্রস্তাব" : kind === "inquiry" ? "নতুন পণ্য জিজ্ঞাসা" : "নতুন বার্তা", body: text.slice(0, 180), link: result.user.role === "buyer" ? "/farmer/dashboard#messages" : "/buyer/dashboard#messages", metadata: { conversationId: String(result.conversation._id), messageId: String(message._id), kind } }).catch(() => undefined);
+  await Notification.create({ userId: recipient._id, type: kind === "offer" ? "purchase_offer" : "new_message", title: kind === "offer" ? "নতুন মূল্য প্রস্তাব" : kind === "inquiry" ? "নতুন পণ্য জিজ্ঞাসা" : "নতুন বার্তা", body: text.slice(0, 180), link: `/messages?conversation=${result.conversation._id}`, metadata: { conversationId: String(result.conversation._id), messageId: String(message._id), kind } }).catch(() => undefined);
   return NextResponse.json({ success: true, id: String(message._id), createdAt: message.createdAt.toISOString() }, { status: 201 });
 }

@@ -6,7 +6,9 @@ export const metadata = { title: "বার্তা ও দরদাম | ক�
 
 async function CommunicationData({ searchParams }: { searchParams: Promise<{ product?: string | string[]; conversation?: string | string[] }> }) {
   const user = await requireRoleOrRedirect("buyer", "farmer", "admin"); const query = await searchParams;
-  return <CommunicationCenter user={{ id: user.id, name: user.name, role: user.role }} productId={typeof query.product === "string" ? query.product : ""} conversationId={typeof query.conversation === "string" ? query.conversation : ""} />;
+  const productId = typeof query.product === "string" ? query.product : "";
+  const conversationId = typeof query.conversation === "string" ? query.conversation : "";
+  return <CommunicationCenter key={`${conversationId}|${productId}`} user={{ id: user.id, name: user.name, role: user.role }} productId={productId} conversationId={conversationId} />;
 }
 export default function MessagesPage({ searchParams }: { searchParams: Promise<{ product?: string | string[]; conversation?: string | string[] }> }) {
   return <Suspense fallback={<main className="communication-loading">বার্তা লোড হচ্ছে…</main>}><CommunicationData searchParams={searchParams} /></Suspense>;

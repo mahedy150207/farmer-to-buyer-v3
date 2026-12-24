@@ -40,6 +40,6 @@ export async function POST(request: NextRequest, { params }: Context) {
   if (await FarmerProfile.exists({ userId: farmerId, verificationStatus: "rejected" })) return NextResponse.json({ error: "কথোপকথনটি পাওয়া যায়নি।" }, { status: 404 });
   const message = await Message.create({ conversationId: conversation._id, senderId: buyer._id, recipientId: farmerId, body: text });
   await Conversation.updateOne({ _id: conversation._id, participants: buyer._id }, { $set: { lastMessageId: message._id, lastMessageAt: message.createdAt } });
-  await Promise.allSettled([Notification.create({ userId: farmerId, type: "new_message", title: "ক্রেতার নতুন বার্তা", body: text.slice(0, 160), link: "/farmer/dashboard#messages" })]);
+  await Promise.allSettled([Notification.create({ userId: farmerId, type: "new_message", title: "ক্রেতার নতুন বার্তা", body: text.slice(0, 160), link: `/messages?conversation=${conversation._id}`, metadata: { conversationId: String(conversation._id), messageId: String(message._id) } })]);
   return NextResponse.json({ success: true, id: String(message._id), createdAt: message.createdAt.toISOString() }, { status: 201 });
 }

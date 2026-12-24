@@ -43,7 +43,12 @@ export async function getBuyerDashboardData() {
       const latest = messageMap.get(String(conversation._id));
       return { id: String(conversation._id), farmerName: farmer?.name ?? "কৃষক", farmerImage: farmer?.profileImage ?? "", productName: product?.name ?? "পণ্য সম্পর্কে", productSlug: product?.slug ?? "", lastMessage: latest?.body ?? "", lastMessageAt: iso(latest?.createdAt) };
     }),
-    notifications: notifications.map((notification) => ({ id: String(notification._id), title: notification.title, body: notification.body, link: notification.link ?? "", read: Boolean(notification.readAt), createdAt: iso(notification.createdAt) })),
+    notifications: notifications.map((notification) => {
+      const meta = notification.metadata && typeof notification.metadata === "object" ? notification.metadata as Record<string, unknown> : null;
+      const conversationId = typeof meta?.conversationId === "string" && /^[a-f\d]{24}$/i.test(meta.conversationId) ? meta.conversationId : "";
+      const link = conversationId ? `/messages?conversation=${conversationId}` : (notification.link || (notification.type.includes("order") ? "/buyer/dashboard#orders" : notification.type.includes("message") || notification.type.includes("offer") || notification.type.includes("inquiry") ? "/messages" : ""));
+      return { id: String(notification._id), title: notification.title, body: notification.body, link, read: Boolean(notification.readAt), createdAt: iso(notification.createdAt) };
+    }),
     profile: profile ? { businessName: profile.businessName, businessType: profile.businessType, businessAddress: profile.businessAddress, district: profile.district } : null,
   };
 }
