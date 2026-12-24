@@ -198,7 +198,7 @@ img { display: block; max-width: 100%; }
 .benefit-section { background: #f7f8f3; }
 .benefit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 .benefit-card { overflow: hidden; border: 1px solid #e8ebe4; border-radius: 9px; background: white; }
-.benefit-image { position: relative; height: 210px; overflow: hidden; background: #d9e6d4; }
+.benefit-image { position: relative; aspect-ratio: 4 / 3; overflow: hidden; background: #d9e6d4; }
 .benefit-image::after { position: absolute; inset: 40% 0 0; background: linear-gradient(0deg, #163e2a60, transparent); content: ""; }
 .benefit-image img { object-fit: cover; transition: transform .4s; }
 .benefit-card:hover .benefit-image img { transform: scale(1.035); }
@@ -230,7 +230,7 @@ img { display: block; max-width: 100%; }
 /* About */
 .about-section { padding-block: 105px; }
 .about-layout { display: grid; grid-template-columns: 1.03fr .97fr; align-items: center; gap: 66px; }
-.about-visual { position: relative; min-height: 405px; overflow: hidden; border-radius: 10px; background: #dce9d7; }
+.about-visual { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 10px; background: #dce9d7; }
 .about-visual > img { object-fit: cover; }
 .about-stamp { position: absolute; right: 18px; bottom: 18px; display: grid; min-width: 150px; gap: 1px; border: 1px solid #ffffff73; border-radius: 7px; background: #f8f8efeF; padding: 12px 15px; color: #577357; text-align: center; box-shadow: 0 8px 25px #122d1d2a; }
 .about-stamp span, .about-stamp small { font-size: 10px; }
@@ -360,7 +360,6 @@ img { display: block; max-width: 100%; }
   .steps-grid::before { display: none; }
   .step-card { padding: 18px; }
   .benefit-grid { grid-template-columns: 1fr; gap: 14px; }
-  .benefit-image { height: 185px; }
   .benefit-copy { padding: 20px; }
   .benefit-copy h2 { font-size: 25px; }
   .stats-section { padding-block: 55px; }
@@ -370,7 +369,6 @@ img { display: block; max-width: 100%; }
   .stats-grid > div span { font-size: 27px; }
   .about-section { padding-block: 67px; }
   .about-layout { grid-template-columns: 1fr; gap: 24px; }
-  .about-visual { min-height: 285px; }
   .about-copy h2 { font-size: 31px; }
   .contact-section { padding-block: 55px; }
   .contact-layout { grid-template-columns: 1fr; gap: 25px; }
