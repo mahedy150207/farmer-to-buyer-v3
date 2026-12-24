@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
     if (String(product.farmerId) === String(user._id)) return NextResponse.json({ error: "নিজের পণ্যে কথোপকথন শুরু করা যাবে না।" }, { status: 400 });
     otherId = product.farmerId as Types.ObjectId;
     const farmer = await User.findOne({ _id: otherId, role: "farmer", accountStatus: "active", isActive: true, isEmailVerified: true }).select("_id");
-    if (!farmer || !await FarmerProfile.exists({ userId: otherId, verificationStatus: "verified" })) return NextResponse.json({ error: "কৃষকের প্রোফাইলটি পাওয়া যায়নি।" }, { status: 404 });
+    if (!farmer || await FarmerProfile.exists({ userId: otherId, verificationStatus: "rejected" })) return NextResponse.json({ error: "কৃষকের প্রোফাইলটি পাওয়া যায়নি।" }, { status: 404 });
   } else {
     const buyerId = typeof body.participantId === "string" ? body.participantId : "";
     if (!Types.ObjectId.isValid(buyerId) || String(product.farmerId) !== String(user._id)) return NextResponse.json({ error: "ক্রেতা বা পণ্যটি পাওয়া যায়নি।" }, { status: 404 });

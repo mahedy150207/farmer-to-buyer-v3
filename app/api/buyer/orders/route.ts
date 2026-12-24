@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
   const product = await Product.findOne({ _id: productId, status: "active" }).select("farmerId name category slug price unit district upazila availableQuantity");
   if (!product || product.availableQuantity < quantity) return NextResponse.json({ error: "এই পরিমাণ পণ্য এখন উপলব্ধ নেই।" }, { status: 409 });
   const farmer = await User.findOne({ _id: product.farmerId, role: "farmer", accountStatus: "active", isActive: true, isEmailVerified: true }).select("_id name email");
-  if (!farmer || !await FarmerProfile.exists({ userId: farmer._id, verificationStatus: "verified" })) return NextResponse.json({ error: "কৃষকের পণ্যটি এখন অর্ডার করা যাচ্ছে না।" }, { status: 409 });
+  if (!farmer || await FarmerProfile.exists({ userId: farmer._id, verificationStatus: "rejected" })) return NextResponse.json({ error: "কৃষকের পণ্যটি এখন অর্ডার করা যাচ্ছে না।" }, { status: 409 });
   let acceptedOffer: Awaited<ReturnType<typeof Message.findOne>> = null;
   let unitPrice = product.price;
   if (offerId) {
@@ -62,12 +62,12 @@ export async function POST(request: NextRequest) {
       const reserved = await Product.findOneAndUpdate({ _id: product._id, farmerId: farmer._id, status: "active", availableQuantity: { $gte: quantity } }, { $inc: { availableQuantity: -quantity } }, { new: true, ...(session ? { session } : {}) }).select("availableQuantity");
       if (!reserved) throw new Error("INSUFFICIENT_STOCK");
       if (!session) reservedWithoutTx = quantity;
-      const [newOrder] = await Order.create([{ buyerId: buyer._id, farmerId: farmer._id, orderNumber, status: "pending", subtotal, deliveryFee: 0, total: subtotal, currency: "BDT", paymentStatus: "unpaid", paymentProvider: "cash_on_delivery", deliveryAddress: address, district, upazila, notes, statusHistory: [{ status: "pending", actorId: buyer._id, note: "ক্রেতা ক্যাশ অন ডেলিভারি অর্ডার পাঠিয়েছেন" }] }], session ? { session } : {});
+      const [newOrder] = await Order.create([{ buyerId: buyer._id, farmerId: farmer._id, orderNumber, status: "pending", subtotal, deliveryFee: 0, total: subtotal, currency: "BDT", paymentStatus: "unpaid", paymentProvider: "cash_on_delivery", deliveryAddress: address, district, upazila, notes, statusHistory: [{ status: "pending", actorId: buyer._id, note: "ক্রেতা ক্যাশ অন ডেলিভারি অর্ডার পাঠিয়েছেন" }] }], session ? { session } : undefined);
       if (acceptedOffer) {
         const claimedOffer = await Message.findOneAndUpdate({ _id: acceptedOffer._id, "offer.status": "accepted", "offer.orderId": { $exists: false } }, { $set: { "offer.orderId": newOrder._id } }, { new: true, ...(session ? { session } : {}) });
         if (!claimedOffer) throw new Error("OFFER_ALREADY_USED");
       }
-      await OrderItem.create([{ orderId: newOrder._id, productId: product._id, farmerId: farmer._id, name: product.name, quantity, unit: product.unit, unitPrice, lineTotal: subtotal }], session ? { session } : {});
+      await OrderItem.create([{ orderId: newOrder._id, productId: product._id, farmerId: farmer._id, name: product.name, quantity, unit: product.unit, unitPrice, lineTotal: subtotal }], session ? { session } : undefined);
       return { order: newOrder, availableQuantity: reserved.availableQuantity };
     });
     order = created.order;

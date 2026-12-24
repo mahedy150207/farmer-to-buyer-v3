@@ -19,7 +19,7 @@ export async function GET(_request: Request, { params }: Context) {
   await connectToDatabase(); const conversation = await Conversation.findOne({ _id: id, participants: buyer._id }); if (!conversation) return NextResponse.json({ error: "কথোপকথনটি পাওয়া যায়নি।" }, { status: 404 });
   const farmerId = conversation.participants.find((participant) => String(participant) !== String(buyer._id));
   if (!farmerId || !await User.exists({ _id: farmerId, role: "farmer", accountStatus: "active", isActive: true, isEmailVerified: true })) return NextResponse.json({ error: "কথোপকথনটি পাওয়া যায়নি।" }, { status: 404 });
-  if (!await FarmerProfile.exists({ userId: farmerId, verificationStatus: "verified" })) return NextResponse.json({ error: "কথোপকথনটি পাওয়া যায়নি।" }, { status: 404 });
+  if (await FarmerProfile.exists({ userId: farmerId, verificationStatus: "rejected" })) return NextResponse.json({ error: "কথোপকথনটি পাওয়া যায়নি।" }, { status: 404 });
   await Message.updateMany({ conversationId: conversation._id, recipientId: buyer._id, readAt: { $exists: false }, deletedAt: { $exists: false } }, { $set: { readAt: new Date() } });
   const messages = await Message.find({ conversationId: conversation._id, deletedAt: { $exists: false } }).sort({ createdAt: 1 }).limit(200).lean();
   return NextResponse.json({ messages: messages.map((item) => ({ id: String(item._id), senderId: String(item.senderId), body: item.body, createdAt: item.createdAt.toISOString() })) }, { headers: { "Cache-Control": "private, no-store" } });
@@ -37,7 +37,7 @@ export async function POST(request: NextRequest, { params }: Context) {
   if (!conversation) return NextResponse.json({ error: "কথোপকথনটি পাওয়া যায়নি বা বন্ধ আছে।" }, { status: 404 });
   const farmerId = conversation.participants.find((id) => String(id) !== String(buyer._id)); if (!farmerId) return NextResponse.json({ error: "কৃষককে পাওয়া যায়নি।" }, { status: 404 });
   if (!await User.exists({ _id: farmerId, role: "farmer", accountStatus: "active", isActive: true, isEmailVerified: true })) return NextResponse.json({ error: "কথোপকথনটি পাওয়া যায়নি।" }, { status: 404 });
-  if (!await FarmerProfile.exists({ userId: farmerId, verificationStatus: "verified" })) return NextResponse.json({ error: "কথোপকথনটি পাওয়া যায়নি।" }, { status: 404 });
+  if (await FarmerProfile.exists({ userId: farmerId, verificationStatus: "rejected" })) return NextResponse.json({ error: "কথোপকথনটি পাওয়া যায়নি।" }, { status: 404 });
   const message = await Message.create({ conversationId: conversation._id, senderId: buyer._id, recipientId: farmerId, body: text });
   await Conversation.updateOne({ _id: conversation._id, participants: buyer._id }, { $set: { lastMessageId: message._id, lastMessageAt: message.createdAt } });
   await Promise.allSettled([Notification.create({ userId: farmerId, type: "new_message", title: "ক্রেতার নতুন বার্তা", body: text.slice(0, 160), link: "/farmer/dashboard#messages" })]);

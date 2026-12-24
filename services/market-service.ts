@@ -124,6 +124,6 @@ export async function getMarketplaceProduct(slug: string) {
     id: String(product._id), name: product.name, slug: product.slug, category: product.category, description: product.description,
     images, price: product.price, quantity: product.quantity, availableQuantity: product.availableQuantity, unit: product.unit,
     district: product.district, upazila: product.upazila, harvestDate: product.harvestDate?.toISOString() ?? null, status: product.status,
-    farmer: { id: String(farmer._id), name: farmer.name ?? "", profileImage: farmer.profileImage ?? "", district: profile?.district ?? farmer.district ?? product.district, upazila: profile?.upazila ?? farmer.upazila ?? product.upazila, farmName: profile?.farmName ?? "", farmAddress: profile?.farmAddress ?? "", farmingExperience: profile?.farmingExperience ?? 0, description: profile?.description ?? "" },
+    farmer: { id: String(farmer._id), name: farmer.name ?? "", profileImage: farmer.profileImage ?? "", district: profile?.district ?? farmer.district ?? product.district, upazila: profile?.upazila ?? farmer.upazila ?? product.upazila, farmName: profile?.farmName ?? "", farmAddress: profile?.farmAddress ?? "", farmingExperience: profile?.farmingExperience ?? 0, description: profile?.description ?? "", verificationStatus: profile?.verificationStatus ?? "pending" },
   };
 }

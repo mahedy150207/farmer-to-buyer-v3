@@ -52,7 +52,7 @@ export async function POST(request: NextRequest, { params }: Context) {
     if (!result.conversation.productId) return NextResponse.json({ error: "পণ্যের সঙ্গে যুক্ত কথোপকথনে দর প্রস্তাব পাঠানো যাবে।" }, { status: 400 });
     const product = await Product.findOne({ _id: result.conversation.productId, status: "active" }).select("farmerId availableQuantity");
     if (!product || (result.user.role === "farmer" ? String(product.farmerId) !== String(result.user._id) : String(product.farmerId) !== String(recipient._id)) || quantity > product.availableQuantity) return NextResponse.json({ error: "পণ্য বা উপলব্ধ পরিমাণ বদলে গেছে।" }, { status: 409 });
-    if (result.user.role === "farmer" && !await FarmerProfile.exists({ userId: result.user._id, verificationStatus: "verified" })) return NextResponse.json({ error: "যাচাইকৃত কৃষক প্রোফাইল প্রয়োজন।" }, { status: 403 });
+    if (result.user.role === "farmer" && await FarmerProfile.exists({ userId: result.user._id, verificationStatus: "rejected" })) return NextResponse.json({ error: "আপনার কৃষক প্রোফাইলটি অনুমোদিত নয়।" }, { status: 403 });
     offer = { amount, quantity, status: "pending" };
   }
   const message = await Message.create({ conversationId: result.conversation._id, senderId: result.user._id, recipientId: recipient._id, body: text, kind, ...(offer ? { offer } : {}) });

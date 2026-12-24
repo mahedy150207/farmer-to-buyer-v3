@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
   if (!Types.ObjectId.isValid(farmerId) || farmerId === String(buyer._id)) return NextResponse.json({ error: "কৃষককে পাওয়া যায়নি।" }, { status: 404 });
   await connectToDatabase();
   const farmer = await User.findOne({ _id: farmerId, role: "farmer", accountStatus: "active", isActive: true, isEmailVerified: true }).select("_id");
-  if (!farmer || !await FarmerProfile.exists({ userId: farmer._id, verificationStatus: "verified" })) return NextResponse.json({ error: "যাচাইকৃত কৃষককে পাওয়া যায়নি।" }, { status: 404 });
+  if (!farmer || await FarmerProfile.exists({ userId: farmer._id, verificationStatus: "rejected" })) return NextResponse.json({ error: "কৃষককে পাওয়া যায়নি।" }, { status: 404 });
   let conversation = await Conversation.findOne({ participants: { $all: [buyer._id, farmer._id], $size: 2 }, productId: { $exists: false }, status: "open" });
   if (!conversation) conversation = await Conversation.create({ participants: [buyer._id, farmer._id], status: "open" });
   return NextResponse.json({ id: String(conversation._id) }, { status: 201, headers: { "Cache-Control": "private, no-store" } });

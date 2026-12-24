@@ -29,8 +29,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
   if (!product) return NextResponse.json({ error: "পণ্যটি এখন পাওয়া যাচ্ছে না।" }, { status: 404 });
   const farmer = await User.findOne({ _id: product.farmerId, role: "farmer", accountStatus: "active", isActive: true, isEmailVerified: true }).select("_id");
   if (!farmer) return NextResponse.json({ error: "কৃষকের অ্যাকাউন্টটি এখন সক্রিয় নয়।" }, { status: 404 });
-  const verifiedProfile = await FarmerProfile.exists({ userId: farmer._id, verificationStatus: "verified" });
-  if (!verifiedProfile) return NextResponse.json({ error: "কৃষকের প্রোফাইলটি এখন যাচাইকৃত নয়।" }, { status: 404 });
+  const rejectedProfile = await FarmerProfile.exists({ userId: farmer._id, verificationStatus: "rejected" });
+  if (rejectedProfile) return NextResponse.json({ error: "কৃষকের প্রোফাইলটি এখন যোগাযোগের জন্য অনুমোদিত নয়।" }, { status: 403 });
   let conversation = await Conversation.findOne({ productId: product._id, participants: { $all: [buyer._id, farmer._id], $size: 2 }, status: "open" });
   if (!conversation) conversation = await Conversation.create({ participants: [buyer._id, farmer._id], productId: product._id, status: "open" });
   const message = await Message.create({ conversationId: conversation._id, senderId: buyer._id, recipientId: farmer._id, body: messageText, kind: "inquiry" });
